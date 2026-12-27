@@ -339,6 +339,18 @@ async function start() {
     head.rotation.y = radians(HEAD_TURN + FLOAT_SWAY * Math.sin(phase / 2));
   };
 
+  // The browser can take the graphics away, such as when the driver restarts. Show the picture until they're back.
+  let lost = false;
+  renderer.domElement.addEventListener("webglcontextlost", () => {
+    lost = true;
+    still.hidden = false;
+    renderer.domElement.style.visibility = "hidden";
+  });
+  renderer.domElement.addEventListener("webglcontextrestored", () => {
+    lost = false;
+    changed = true; // draws again even when the movement is paused
+  });
+
   const timer = new Timer();
   timer.connect(document); // a hidden tab doesn't make the movement jump
   let second = Number(fixedSecond ?? 0);
@@ -352,10 +364,11 @@ async function start() {
       pose(second);
       changed = true;
     }
-    if (!changed) return; // nothing moved, so leave the graphics card alone
+    if (!changed || lost) return; // nothing moved, so leave the graphics card alone
     changed = false;
     draw();
     still.hidden = true;
+    renderer.domElement.style.visibility = "";
     holder.dataset.ready = "yes";
   });
 
