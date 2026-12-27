@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: en-AU
+
+reviews:
+  profile: chill
+  # Advisory only: CodeRabbit comments, and the maintainer reviews and merges.
+  request_changes_workflow: false
+  poem: false
+  # Keep the summary out of the pull request description, which becomes the squash commit's body.
+  high_level_summary: false
+  in_progress_fortune: false
+  auto_review:
+    # Greptile reviews each pull request when it opens. CodeRabbit reviews only when someone
+    # comments `@coderabbitai review`.
+    enabled: false
+    drafts: false
+    ignore_usernames:
+      - renovate[bot]
+  path_filters:
+    - "!public/scene.js"
+  path_instructions:
+    - path: "public/**"
+      instructions: >-
+        The site makes no third-party requests and has no analytics. Flag anything that loads from
+        another site, and any change to _headers that loosens the Content-Security-Policy without
+        saying why.
+    - path: ".github/workflows/**"
+      instructions: >-
+        Flag an action that isn't pinned to a commit, a permission wider than the job needs, and a
+        secret that a pull request from a fork could reach.

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en-AU">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Alien Light</title>
+    <meta name="description" content="Coming soon..." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <style>
+      :root {
+        color-scheme: dark;
+        background: #0b0e14;
+        color: #9aa4b2;
+        font:
+          0.875rem/1.4 system-ui,
+          sans-serif;
+      }
+      body {
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        height: 100dvh;
+        margin: 0;
+      }
+      header {
+        padding: 1.5rem 1rem 0;
+        text-align: center;
+      }
+      h1,
+      p {
+        margin: 0;
+      }
+      h1 {
+        color: #eef1f6;
+        font-size: 1.75rem;
+        font-weight: 600;
+        line-height: 1.2;
+      }
+      header p {
+        margin-top: 0.25rem;
+        font-size: 1rem;
+      }
+      #scene {
+        position: relative;
+        min-height: 0;
+        overflow: hidden;
+      }
+      #still,
+      canvas {
+        position: absolute;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      #still {
+        object-fit: contain;
+      }
+      #still[hidden] {
+        display: none;
+      }
+      canvas {
+        cursor: grab;
+        touch-action: none;
+      }
+      canvas:active {
+        cursor: grabbing;
+      }
+      :focus-visible {
+        outline: 2px solid #eef1f6;
+        outline-offset: -2px;
+      }
+      footer {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1rem;
+        align-items: center;
+        justify-content: center;
+        min-height: 2.25rem;
+        padding: 0.5rem 1rem 1rem;
+        text-align: center;
+      }
+      button {
+        padding: 0.4rem 0.8rem;
+        border: 1px solid #4a5262;
+        border-radius: 0.4rem;
+        background: #12151c;
+        color: #eef1f6;
+        font: inherit;
+        cursor: pointer;
+      }
+    </style>
+    <noscript>
+      <style>
+        #message {
+          display: none;
+        }
+      </style>
+    </noscript>
+    <script type="module" src="/scene.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>Alien Light</h1>
+      <p>Coming soon...</p>
+    </header>
+    <main id="scene">
+      <img
+        id="still"
+        src="/scene-still.webp"
+        width="900"
+        height="1500"
+        alt="A chrome alien head with glowing eyes, floating above a see-through PC with lit fans"
+      />
+    </main>
+    <footer>
+      <p id="message" role="status">Loading the 3D scene.</p>
+      <button id="movement" type="button" hidden>Pause movement</button>
+    </footer>
+  </body>
+</html>
