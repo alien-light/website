@@ -14,7 +14,7 @@ This repository is alien-light.com, which is one page for now. [README.md](READM
 
 - **Never push to `main`.** Work on a branch in its own worktree, and open a pull request.
 - **Title:** follow [Conventional Commits](https://www.conventionalcommits.org), in lowercase, such as `feat: slow the scene down`.
-- **Description:** say what changed and why, in a few sentences without headings. It becomes the commit message.
+- **Description:** use two sections, `## What changed` and `## Why`. End the first with the checks you ran and what came of them. Keep it under about 200 words, without tables, checkboxes, or inline links, because it becomes the commit message. End with a `Closes: #<number>` or `Refs: #<number>` line for each related issue.
 - **Attribution:** leave agent attribution out of commits, titles, and descriptions. End each comment an agent posts with a line that names the harness and model.
 - **Reviews:** Greptile reviews each pull request once, when it opens. For another, comment `@greptileai review`, `@coderabbitai review`, or mention `@claude`. Reviews are advisory: fix each finding, or reply with the reason you didn't.
 - **Merging:** the maintainer merges, which puts the change live.
