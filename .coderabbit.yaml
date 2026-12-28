@@ -9,6 +9,8 @@ reviews:
   # Keep the summary out of the pull request description, which becomes the squash commit's body.
   high_level_summary: false
   in_progress_fortune: false
+  # With automatic reviews off, this would say "Review skipped" on every pull request.
+  review_status: false
   auto_review:
     # Greptile reviews each pull request when it opens. CodeRabbit reviews only when someone
     # comments `@coderabbitai review`.
