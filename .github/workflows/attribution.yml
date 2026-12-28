@@ -1,11 +1,10 @@
 name: Attribution
 
-# Fails a pull request whose title, description, or commits include agent attribution,
-# using the shared check in awesome-humans/.github. pull_request_target
-# runs this file from the base branch, so a pull request can't change the check
-# that runs on it.
+# Fails a pull request whose title, description, or commits include agent attribution, using the shared check in
+# awesome-humans/.github. GitHub blocks pull_request_target on public repositories by default, so this uses
+# pull_request. A pull request can therefore change this file, so look for that when you review one.
 on:
-  pull_request_target: # zizmor: ignore[dangerous-triggers] the job never checks out the pull request
+  pull_request:
     types: [opened, edited, reopened, synchronize]
 
 permissions:

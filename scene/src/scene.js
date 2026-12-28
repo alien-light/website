@@ -67,7 +67,6 @@ const LOAD_COLOURS = ["#2a5cff", "#a020ff", "#ff1f3a"]; // idle, busy, full
 const LIT = 1; // the layer that holds everything that gives off light
 const radians = MathUtils.degToRad;
 const holder = document.querySelector("#scene");
-const button = document.querySelector("#movement");
 const still = document.querySelector("#still"); // the picture that shows until the scene is ready
 const fixedSecond = new URLSearchParams(location.search).get("t"); // ?t=2.5 holds one moment, for checking
 
@@ -305,7 +304,7 @@ async function start() {
   renderer.domElement.setAttribute("role", "img");
   renderer.domElement.setAttribute(
     "aria-label",
-    "A chrome alien head with glowing eyes, floating above a see-through PC with lit fans. Arrow keys turn it.",
+    "A chrome alien head with glowing eyes, floating above a see-through PC with lit fans. Arrow keys turn it, and Space pauses or plays the movement.",
   );
   renderer.domElement.addEventListener("keydown", (event) => {
     const step = 0.12;
@@ -313,19 +312,17 @@ async function start() {
     else if (event.key === "ArrowRight") controls.rotateLeft(-step);
     else if (event.key === "ArrowUp") controls.rotateUp(step);
     else if (event.key === "ArrowDown") controls.rotateUp(-step);
-    else return;
+    else if (event.key === " ") {
+      if (!event.repeat) moving = !moving;
+    } else return;
     event.preventDefault();
   });
 
   const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
   let moving;
-  const setMoving = (value) => {
-    moving = value;
-    button.textContent = moving ? "Pause movement" : "Play movement";
-  };
-  setMoving(!lessMotion.matches);
-  lessMotion.addEventListener("change", () => setMoving(!lessMotion.matches));
-  button.addEventListener("click", () => setMoving(!moving));
+  const followSystem = () => (moving = !lessMotion.matches);
+  followSystem();
+  lessMotion.addEventListener("change", followSystem);
 
   const pose = (second) => {
     const phase = (2 * Math.PI * second) / CYCLE_SECONDS;
@@ -373,12 +370,6 @@ async function start() {
   });
 
   holder.append(renderer.domElement);
-  button.hidden = false;
-  document.querySelector("#message").textContent = "Drag to turn, scroll or pinch to zoom.";
 }
 
-start().catch((error) => {
-  console.error(error);
-  document.querySelector("#message").textContent =
-    "The 3D scene didn't start, so this is a picture of it. Check that hardware acceleration is on in your browser, then reload.";
-});
+start().catch(console.error); // the picture stays
