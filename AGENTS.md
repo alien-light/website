@@ -7,7 +7,7 @@ This repository is alien-light.com, which is one page for now. [README.md](READM
 - **`public/` is what goes live.** Never edit `public/scene.js` by hand. Change `scene/`, rebuild, and commit both.
 - **No third-party requests and no analytics.** Serve everything from this site. Say why in the pull request if you loosen the policy in `public/_headers`.
 - **The page works without the scene.** The picture has to stay when JavaScript or 3D graphics aren't available. Check that, a phone size, and a desktop size.
-- **Movement can be paused,** and starts paused for anyone whose system asks for reduced motion.
+- **Movement can be paused** with Space while the scene has focus, and starts paused for anyone whose system asks for reduced motion.
 - **Pin every action to a commit,** and give each job only the permissions it needs.
 
 ## Pull requests
