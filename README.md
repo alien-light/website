@@ -1,6 +1,6 @@
 # alien-light.com
 
-The website of Alien Light. For now, it's one page: the chrome alien head floating above a PC, drawn with three.js.
+The website of Alien Light. For now, it's one page: the chrome alien head floating above a PC, drawn with three.js. It's built with the help of [Awesome Humans](https://awesome-humans.net) and an [Australian Cattle Dog](https://heelr.dev).
 
 A push to `main` deploys `public/` to Cloudflare, and a pull request gets a preview at its own URL. Both need two repository secrets, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and are skipped without them.
 

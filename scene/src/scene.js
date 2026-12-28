@@ -59,6 +59,7 @@ const PC_ROOM_LIGHT = 0.3; // how much of the studio lights the PC's glass and m
 
 const START_TURN = 31; // degrees round from the side glass, and up from level
 const START_LIFT = 13;
+const TURNS_PER_MINUTE = 1; // how fast the scene turns by itself, from left to right; 0 keeps it still
 const BACKGROUND = "#0b0e14";
 const LOAD_COLOURS = ["#2a5cff", "#a020ff", "#ff1f3a"]; // idle, busy, full
 
@@ -257,16 +258,17 @@ async function start() {
   controls.target.copy(new Box3().setFromPoints(points).getCenter(new Vector3()));
   controls.enablePan = false;
   controls.enableDamping = true;
+  controls.autoRotateSpeed = TURNS_PER_MINUTE;
   controls.maxPolarAngle = radians(115);
   camera.position
     .setFromSpherical(new Spherical(3, radians(90 - START_LIFT), radians(START_TURN)))
     .add(controls.target);
+  camera.lookAt(controls.target);
+  const turn = camera.quaternion.clone().invert(); // always fits the starting view, so a resize part-way round keeps the zoom
 
   let fitted = 0;
   const fit = () => {
     const zoom = fitted ? controls.getDistance() / fitted : 1;
-    camera.lookAt(controls.target);
-    const turn = camera.quaternion.clone().invert();
     const up = Math.tan(radians(camera.fov / 2)) * 0.9; // leaves a margin
     const across = up * camera.aspect;
     fitted = Math.max(
@@ -355,7 +357,8 @@ async function start() {
   pose(second);
   renderer.setAnimationLoop((now) => {
     timer.update(now);
-    controls.update();
+    controls.autoRotate = moving && fixedSecond === null; // it holds by itself during a drag
+    controls.update(timer.getDelta());
     if (moving && fixedSecond === null) {
       second += timer.getDelta();
       pose(second);
