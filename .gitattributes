@@ -1,0 +1,6 @@
+* text=auto eol=lf
+# Built from scene/. CI compares it byte for byte.
+public/scene.js -text linguist-generated
+*.glb binary
+*.hdr binary
+*.webp binary

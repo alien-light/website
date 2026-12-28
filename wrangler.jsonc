@@ -1,0 +1,14 @@
+// Deploys public/ to Cloudflare as a Worker serving static assets. There's no Worker script, and public/scene.js is built
+// before it's committed, so the deployment has no build step.
+{
+  "name": "alien-light",
+  "compatibility_date": "2026-11-15",
+  "assets": {
+    "directory": "./public",
+  },
+  // wrangler deploy creates the DNS record and certificate for the custom domain.
+  "routes": [{ "pattern": "alien-light.com", "custom_domain": true }],
+  // No public workers.dev copy of the site, but each pull request gets a preview URL.
+  "workers_dev": false,
+  "preview_urls": true,
+}

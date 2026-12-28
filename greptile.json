@@ -1,0 +1,28 @@
+{
+  "strictness": 2,
+  "commentTypes": ["logic", "syntax", "style"],
+  "autoReview": ["open"],
+  "triggerOnDrafts": false,
+  "excludeAuthors": ["renovate[bot]", "dependabot[bot]"],
+  "shouldUpdateDescription": false,
+  "instructions": "Write every comment in Australian English. Reviews are advisory: the maintainer reviews and merges, so never request changes or block a merge. Report at most five minor comments. Don't add poems or jokes.",
+  "customContext": {
+    "files": [
+      {
+        "path": "AGENTS.md",
+        "description": "This repository's rules for every task."
+      }
+    ],
+    "rules": [
+      {
+        "rule": "The site makes no third-party requests and has no analytics. Flag anything that loads from another site, and any change to _headers that loosens the Content-Security-Policy without saying why.",
+        "scope": ["public/**"]
+      },
+      {
+        "rule": "Flag an action that isn't pinned to a commit, a permission wider than the job needs, and a secret that a pull request from a fork could reach.",
+        "scope": [".github/workflows/**"]
+      }
+    ]
+  },
+  "ignorePatterns": "public/scene.js\n**/package-lock.json\nscene/models/**"
+}

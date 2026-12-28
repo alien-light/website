@@ -1,0 +1,22 @@
+# Agent instructions
+
+This repository is alien-light.com, which is one page for now. [README.md](README.md) says how to preview and rebuild it.
+
+## Rules
+
+- **`public/` is what goes live.** Never edit `public/scene.js` by hand. Change `scene/`, rebuild, and commit both.
+- **No third-party requests and no analytics.** Serve everything from this site. Say why in the pull request if you loosen the policy in `public/_headers`.
+- **The page works without the scene.** The picture has to stay when JavaScript or 3D graphics aren't available. Check that, a phone size, and a desktop size.
+- **Movement can be paused,** and starts paused for anyone whose system asks for reduced motion.
+- **Pin every action to a commit,** and give each job only the permissions it needs.
+
+## Pull requests
+
+- **Never push to `main`.** Work on a branch in its own worktree, and open a pull request.
+- **Title:** follow [Conventional Commits](https://www.conventionalcommits.org), in lowercase, such as `feat: slow the scene down`.
+- **Description:** say what changed and why, in a few sentences without headings. It becomes the commit message.
+- **Attribution:** leave agent attribution out of commits, titles, and descriptions. End each comment an agent posts with a line that names the harness and model.
+- **Reviews:** Greptile reviews each pull request once, when it opens. For another, comment `@greptileai review`, `@coderabbitai review`, or mention `@claude`. Reviews are advisory: fix each finding, or reply with the reason you didn't.
+- **Merging:** the maintainer merges, which puts the change live.
+
+Write everything in Australian English, in short, plain sentences.
