@@ -109,6 +109,9 @@
         text-decoration: none;
         visibility: visible; /* stays when the other controls are hidden, so there's always a way home */
       }
+      #movement {
+        min-width: 4.75rem; /* as wide for Play as for Pause, so the buttons don't wrap differently */
+      }
       button[aria-pressed="true"] {
         border-color: #8f9dff;
         background: #2b3570;
@@ -138,11 +141,11 @@
         src="/voxel-case-still.webp"
         width="930"
         height="1200"
-        alt="A see-through case of small lights, with the fans, pump, memory and graphics card of a PC lit inside it"
+        alt="A see-through case of small lights, with a wave lit across it, blue in its troughs and red on its crests"
       />
     </main>
     <footer>
-      <p id="message">The PC's own lights: nine fans, pump, memory and graphics card.</p>
+      <p id="message">A wave rolls through the case, blue in its troughs and red on its crests.</p>
       <div id="controls" hidden>
         <div id="buttons">
           <div role="group" aria-label="What the lights show">

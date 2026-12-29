@@ -41,7 +41,7 @@ import { GRID, SHOWS } from "./shows.js";
 // Easy to change. Lengths are in metres, as in the model, whose case is 0.3 tall.
 // ---------------------------------------------------------------------------------------------
 
-const FIRST_SHOW = "ghost"; // wave, ghost or abduction
+const FIRST_SHOW = "wave"; // wave, ghost or abduction
 const GLOW = 0.4; // the soft light around lit LEDs; 0 turns it off
 const GLOW_SIZE = 0.3;
 const LIT_SIZE = 0.0025; // a lit LED is drawn larger than the real 1.1 mm, the way it blooms to the eye
