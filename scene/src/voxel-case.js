@@ -63,6 +63,7 @@ const LIT = 1; // the layer that holds everything that gives off light
 const radians = MathUtils.degToRad;
 const find = (selector) => document.querySelector(selector);
 const holder = find("#scene");
+const still = find("#still"); // the picture that shows until the scene is ready
 const words = find("#message");
 const address = new URLSearchParams(location.search);
 const fixedSecond = address.get("t"); // ?show=abduction&t=8.6 holds one moment, for checking
@@ -275,7 +276,7 @@ async function start() {
   picture.setAttribute("role", "img");
   picture.setAttribute(
     "aria-label",
-    "A see-through case of 3,420 small lights on ten clear films, with its hardware in the base. Arrow keys turn it, plus and minus zoom.",
+    "A see-through case of 3,420 small lights on ten clear films, with its hardware in the base. Arrow keys turn it, plus and minus zoom, and Space pauses or plays the movement.",
   );
   picture.addEventListener("keydown", (event) => {
     const step = 0.12;
@@ -285,7 +286,9 @@ async function start() {
     else if (event.key === "ArrowDown") controls.rotateUp(-step);
     else if (event.key === "+" || event.key === "=") controls.dollyIn(1.1);
     else if (event.key === "-") controls.dollyOut(1.1);
-    else return;
+    else if (event.key === " ") {
+      if (!event.repeat) setMoving(!moving);
+    } else return;
     event.preventDefault();
   });
 
@@ -328,6 +331,18 @@ async function start() {
   new ResizeObserver(resize).observe(holder);
   choose(address.get("show") in SHOWS ? address.get("show") : FIRST_SHOW);
 
+  // The browser can take the graphics away, such as when the driver restarts. Show the picture until they're back.
+  let lost = false;
+  picture.addEventListener("webglcontextlost", () => {
+    lost = true;
+    still.hidden = false;
+    picture.style.visibility = "hidden";
+  });
+  picture.addEventListener("webglcontextrestored", () => {
+    lost = false;
+    changed = true; // draws again even when the movement is paused
+  });
+
   const timer = new Timer();
   timer.connect(document); // a hidden tab doesn't make the movement jump
   renderer.setAnimationLoop((now) => {
@@ -337,9 +352,11 @@ async function start() {
       second = (second + timer.getDelta()) % show.lasts;
       pose();
     }
-    if (!changed) return; // nothing moved, so leave the graphics card alone
+    if (!changed || lost) return; // nothing moved, so leave the graphics card alone
     changed = false;
     draw();
+    still.hidden = true;
+    picture.style.visibility = "";
     holder.dataset.ready = "yes";
   });
 
