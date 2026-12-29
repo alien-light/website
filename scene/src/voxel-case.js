@@ -330,7 +330,8 @@ async function start() {
   resetView();
   resize();
   new ResizeObserver(resize).observe(holder);
-  choose(address.get("show") in SHOWS ? address.get("show") : FIRST_SHOW);
+  const asked = address.get("show");
+  choose(Object.hasOwn(SHOWS, asked) ? asked : FIRST_SHOW);
 
   // The browser can take the graphics away, such as when the driver restarts. Show the picture until they're back.
   let lost = false;
