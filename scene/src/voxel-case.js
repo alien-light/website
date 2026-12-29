@@ -279,6 +279,7 @@ async function start() {
     "A see-through case of 3,420 small lights on ten clear films, with its hardware in the base. Arrow keys turn it, plus and minus zoom, and Space pauses or plays the movement.",
   );
   picture.addEventListener("keydown", (event) => {
+    if (event.ctrlKey || event.altKey || event.metaKey) return; // the browser's own shortcuts, such as Ctrl and plus
     const step = 0.12;
     if (event.key === "ArrowLeft") controls.rotateLeft(step);
     else if (event.key === "ArrowRight") controls.rotateLeft(-step);
