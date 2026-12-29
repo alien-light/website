@@ -41,7 +41,7 @@ import studioFile from "../models/studio.hdr";
 
 const HEAD_HEIGHT = 0.25; // from chin to crown
 const HEAD_GAP = 0.055; // from the top of the case to the chin, at rest
-const HEAD_TURN = 26; // degrees the face turns from the side glass towards the front glass
+const HEAD_TURN = 0; // degrees the face turns from the side glass towards the front glass; 0 faces straight out of the side
 
 const FLOAT_HEIGHT = 0.009; // how far the head drifts up and down; 0 keeps it still
 const FLOAT_SWAY = 4; // degrees it sways from side to side
