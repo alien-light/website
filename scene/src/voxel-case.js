@@ -66,7 +66,8 @@ const holder = find("#scene");
 const still = find("#still"); // the picture that shows until the scene is ready
 const words = find("#message");
 const address = new URLSearchParams(location.search);
-const fixedSecond = address.get("t"); // ?show=abduction&t=8.6 holds one moment, for checking
+const time = address.get("t")?.trim(); // ?show=abduction&t=8.6 holds one moment, for checking
+const fixedSecond = time && Number.isFinite(Number(time)) ? Number(time) : null; // null when there's no usable time
 
 /** Join the solid parts that share a material, so the case takes fewer draws. The shell stays apart. */
 function joinSolidParts(model, shell) {
@@ -309,7 +310,7 @@ async function start() {
   };
   const choose = (name) => {
     show = SHOWS[name];
-    second = fixedSecond === null ? (moving ? 0 : show.still) : Number(fixedSecond);
+    second = fixedSecond === null ? (moving ? 0 : show.still) : fixedSecond;
     for (const button of document.querySelectorAll("[data-show]"))
       button.setAttribute("aria-pressed", String(button.dataset.show === name));
     pose();
