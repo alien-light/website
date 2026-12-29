@@ -1,11 +1,11 @@
-// Bundles src/scene.js, three.js and the three files in models/ into public/scene.js.
+// Bundles each page's script in src/, three.js and the files it uses from models/ into public/.
 import { stat } from "node:fs/promises";
 import { build } from "esbuild";
 
-const outfile = "../public/scene.js";
+const names = ["scene.js", "voxel-case.js"];
 await build({
-  entryPoints: ["src/scene.js"],
-  outfile,
+  entryPoints: names.map((name) => `src/${name}`),
+  outdir: "../public",
   bundle: true,
   minify: true,
   format: "esm",
@@ -13,4 +13,4 @@ await build({
   legalComments: "inline", // keeps three.js's licence notice
   loader: { ".glb": "binary", ".hdr": "binary" },
 });
-console.log(`public/scene.js, ${((await stat(outfile)).size / 1e6).toFixed(1)} MB`);
+for (const name of names) console.log(`public/${name}, ${((await stat(`../public/${name}`)).size / 1e6).toFixed(1)} MB`);

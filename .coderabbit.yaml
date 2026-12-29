@@ -20,6 +20,7 @@ reviews:
       - renovate[bot]
   path_filters:
     - "!public/scene.js"
+    - "!public/voxel-case.js"
   path_instructions:
     - path: "public/**"
       instructions: >-
