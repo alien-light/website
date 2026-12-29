@@ -284,8 +284,8 @@ async function start() {
     else if (event.key === "ArrowRight") controls.rotateLeft(-step);
     else if (event.key === "ArrowUp") controls.rotateUp(step);
     else if (event.key === "ArrowDown") controls.rotateUp(-step);
-    else if (event.key === "+" || event.key === "=") controls.dollyIn(1.1);
-    else if (event.key === "-") controls.dollyOut(1.1);
+    else if (event.key === "+" || event.key === "=") controls.dollyIn(1 / 1.1); // below 1 moves closer
+    else if (event.key === "-") controls.dollyOut(1 / 1.1);
     else if (event.key === " ") {
       if (!event.repeat) setMoving(!moving);
     } else return;
