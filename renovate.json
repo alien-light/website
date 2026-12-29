@@ -7,7 +7,7 @@
   "labels": ["dependencies"],
   "packageRules": [
     {
-      "description": "Changing three.js or esbuild changes public/scene.js, so the build check fails until someone rebuilds it on the pull request. One pull request means one rebuild.",
+      "description": "Changing three.js or esbuild changes the built scripts in public/, so the build check fails until someone rebuilds them on the pull request. One pull request means one rebuild.",
       "matchManagers": ["npm"],
       "groupName": "scene"
     },

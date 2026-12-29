@@ -1,5 +1,5 @@
-// Deploys public/ to Cloudflare as a Worker serving static assets. There's no Worker script, and public/scene.js is built
-// before it's committed, so the deployment has no build step.
+// Deploys public/ to Cloudflare as a Worker serving static assets. There's no Worker script, and public/scene.js and
+// public/voxel-case.js are built before they're committed, so the deployment has no build step.
 {
   "name": "alien-light",
   "compatibility_date": "2026-11-15",

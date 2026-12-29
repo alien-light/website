@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en-AU">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Voxel case: Alien Light</title>
+    <meta name="description" content="A see-through case of 3,420 small lights, drawn in 3D." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <style>
+      :root {
+        color-scheme: dark;
+        background: #0b0e14;
+        color: #9aa4b2;
+        font:
+          0.875rem/1.4 system-ui,
+          sans-serif;
+      }
+      body {
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        height: 100dvh;
+        margin: 0;
+      }
+      header {
+        padding: 1rem 1rem 0;
+        text-align: center;
+      }
+      h1 {
+        margin: 0;
+        color: #eef1f6;
+        font-size: 1.25rem;
+        font-weight: 600;
+        line-height: 1.2;
+      }
+      #scene {
+        position: relative;
+        min-height: 0;
+        overflow: hidden;
+      }
+      #still,
+      canvas {
+        position: absolute;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      #still {
+        object-fit: contain;
+      }
+      #still[hidden] {
+        display: none;
+      }
+      canvas {
+        cursor: grab;
+        touch-action: none;
+      }
+      canvas:active {
+        cursor: grabbing;
+      }
+      :focus-visible {
+        outline: 2px solid #eef1f6;
+        outline-offset: -2px;
+      }
+      footer {
+        display: grid;
+        gap: 0.6rem;
+        justify-items: center;
+        padding: 0.5rem 1rem 1rem;
+        text-align: center;
+      }
+      p {
+        margin: 0;
+      }
+      #message {
+        min-height: 1.4em;
+        color: #dfe4ec;
+      }
+      #controls {
+        display: grid;
+        gap: 0.6rem;
+      }
+      #controls[hidden] {
+        visibility: hidden; /* keeps its space, so the case doesn't jump when the scene starts */
+      }
+      #buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1.25rem;
+        justify-content: center;
+      }
+      #buttons > div {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 0.4rem;
+        justify-content: center;
+      }
+      button,
+      #home {
+        padding: 0.4rem 0.8rem;
+        border: 1px solid #4a5262;
+        border-radius: 0.4rem;
+        background: #12151c;
+        color: #eef1f6;
+        font: inherit;
+        cursor: pointer;
+      }
+      #home {
+        text-decoration: none;
+        visibility: visible; /* stays when the other controls are hidden, so there's always a way home */
+      }
+      #movement {
+        min-width: 4.75rem; /* as wide for Play as for Pause, so the buttons don't wrap differently */
+      }
+      button[aria-pressed="true"] {
+        border-color: #8f9dff;
+        background: #2b3570;
+      }
+      @media (max-width: 30rem) {
+        #message {
+          min-height: 2.8em; /* room for two lines, so the case doesn't jump when the words change */
+        }
+      }
+    </style>
+    <noscript>
+      <style>
+        #controls[hidden] :is(button, p) {
+          display: none;
+        }
+      </style>
+    </noscript>
+    <script type="module" src="/voxel-case.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>Voxel case</h1>
+    </header>
+    <main id="scene">
+      <img
+        id="still"
+        src="/voxel-case-still.webp"
+        width="930"
+        height="1200"
+        alt="A see-through case of small lights, with a wave lit across it, blue in its troughs and red on its crests"
+      />
+    </main>
+    <footer>
+      <p id="message">A wave rolls through the case, blue in its troughs and red on its crests.</p>
+      <div id="controls" hidden>
+        <div id="buttons">
+          <div role="group" aria-label="What the lights show">
+            <button type="button" data-show="wave">Wave</button>
+            <button type="button" data-show="ghost">Ghost PC</button>
+            <button type="button" data-show="abduction">Abduction</button>
+          </div>
+          <div>
+            <button id="movement" type="button">Pause</button>
+            <button id="shell" type="button" aria-pressed="false">Hide shell</button>
+            <button id="reset" type="button">Reset view</button>
+            <a id="home" href="/">Return home</a>
+          </div>
+        </div>
+        <p>Drag to turn, scroll or pinch to zoom, right-drag or two fingers to move.</p>
+      </div>
+      <noscript>Turn on JavaScript to see the case in 3D.</noscript>
+    </footer>
+  </body>
+</html>

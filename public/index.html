@@ -71,6 +71,18 @@
         outline: 2px solid #eef1f6;
         outline-offset: -2px;
       }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      a:hover,
+      a:focus-visible {
+        font-weight: 700;
+      }
+      a:focus-visible {
+        position: relative; /* above the scene, which would cover the outline's top edge */
+        outline-offset: 2px;
+      }
       footer {
         padding: 0 1rem 1.5rem;
         text-align: center;
@@ -93,7 +105,7 @@
       />
     </main>
     <footer>
-      <p>Alien is beautiful</p>
+      <p><a href="/voxel-case">Alien is beautiful</a></p>
     </footer>
   </body>
 </html>

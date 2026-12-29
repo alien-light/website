@@ -1,6 +1,6 @@
 name: Site
 
-# Checks that public/scene.js matches its source, then deploys public/ to Cloudflare, using wrangler.jsonc. A push to
+# Checks that the built scripts in public/ match their source, then deploys public/ to Cloudflare, using wrangler.jsonc. A push to
 # main deploys to alien-light.com. A pull request deploys a preview at its own URL, without touching the live site.
 on:
   pull_request:
@@ -29,19 +29,21 @@ jobs:
           node-version: "26"
           package-manager-cache: false
 
-      - name: Rebuild the scene
+      - name: Rebuild the scenes
         working-directory: scene
         run: |
           npm ci --ignore-scripts
           npm run build
 
-      # The site deploys the committed file, so it has to be the one its source makes.
-      - name: Check that public/scene.js is up to date
+      # The site deploys the committed files, so they have to be the ones their source makes.
+      - name: Check that the built scripts are up to date
         run: |
-          if ! git diff --quiet -- public/scene.js; then
-            echo "::error::public/scene.js doesn't match its source. Run npm ci and npm run build in scene/, then commit it."
-            exit 1
-          fi
+          for script in public/scene.js public/voxel-case.js; do
+            if ! git diff --quiet -- "$script"; then
+              echo "::error::$script doesn't match its source. Run npm ci and npm run build in scene/, then commit it."
+              exit 1
+            fi
+          done
 
   # A job's if can't read secrets, so this job decides for the deploy job. The secrets are empty for a pull request from
   # a fork, and the deploy is skipped there.

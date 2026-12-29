@@ -1,6 +1,7 @@
 * text=auto eol=lf
-# Built from scene/. CI compares it byte for byte.
+# Built from scene/. CI compares them byte for byte.
 public/scene.js -text linguist-generated
+public/voxel-case.js -text linguist-generated
 *.glb binary
 *.hdr binary
 *.webp binary
