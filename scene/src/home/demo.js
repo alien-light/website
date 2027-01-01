@@ -9,16 +9,17 @@ export const createDemo = (button, status, wake) => {
     status.textContent = message;
     wake();
   };
-  const stop = (message) => time !== null && set(null, message);
+  const stop = (message = "The demo has stopped.") => time !== null && set(null, message);
   button.addEventListener("click", () =>
     time === null
       ? set(0, "The demo is running. The load climbs from idle to full, then falls back.")
-      : stop("The demo has stopped."),
+      : stop(),
   );
   addEventListener("keydown", (e) => {
-    if (e.key === "Escape") stop("The demo has stopped.");
+    if (e.key === "Escape") stop();
   });
   return {
+    stop,
     get running() {
       return time !== null;
     },

@@ -104,6 +104,7 @@ const tick = (now) => {
 const setMoving = (value) => {
   moving = value;
   motion.instant = reduced.matches;
+  if (!moving) demo.stop();
   pause.setAttribute("aria-label", moving ? "Pause movement" : "Play movement");
   hero.classList.toggle("paused", !moving);
   wake();

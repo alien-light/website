@@ -328,6 +328,12 @@
         }
       }
 
+      /* Pause stops the sheen and the beam too */
+      .paused #menu .body,
+      .paused #menu ::after {
+        animation: none !important;
+      }
+
       /* Each letter fades in over its glyph, one after the other */
       #menu i {
         position: relative;
