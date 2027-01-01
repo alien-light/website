@@ -412,10 +412,10 @@
         border-radius: 18px;
         background: #11132b;
         color: var(--ink);
-        white-space: pre-wrap;
-      }
-      pre span {
-        color: #9aa0cc;
+        white-space: pre;
+        overflow-x: auto; /* a command stays on one line, and scrolls */
+        scrollbar-width: thin;
+        scrollbar-color: #3d437f transparent;
       }
       dl {
         margin: 34px 0 0;
@@ -752,11 +752,10 @@
             Server tab, choose Start Server. You also need Git and <a href="https://rustup.rs">Rust</a>, because there’s
             no release yet.
           </p>
-          <pre tabindex="0" aria-label="Commands to build it">
+          <pre tabindex="0" role="region" aria-label="Commands to build it">
 git clone https://github.com/alien-light/alien-light.git
 cd alien-light
-cargo install --locked --path crates/alien-light</pre
-          >
+cargo install --locked --path crates/alien-light</pre>
           <p>Then run these in order. Only a <code>run</code> without <code>--dry-run</code> changes a device.</p>
           <dl>
             <div>
@@ -797,8 +796,7 @@ cargo install --locked --path crates/alien-light</pre
 CPU:     12%
 GPU:     50%
 Memory:  39%
-Colour:  #a020ff</pre
-          >
+Colour:  #a020ff</pre>
           <p>
             Press Ctrl+C to stop, and the lights turn blue. It’s been tried on Linux with real devices, but not on
             Windows.
@@ -864,8 +862,8 @@ Colour:  #a020ff</pre
           <a class="action" href="https://github.com/alien-light/alien-light">See the code</a>
           <h3>Thank you</h3>
           <p>
-            To the developers of <a href="https://openrgb.org">OpenRGB</a>, and everyone who has contributed to it. Built
-            with the help of <a href="https://awesome-humans.net">Awesome Humans</a> and an
+            To the developers of <a href="https://openrgb.org">OpenRGB</a>, and everyone who has contributed to it.
+            Built with the help of <a href="https://awesome-humans.net">Awesome Humans</a> and an
             <a href="https://heelr.dev">Australian Cattle Dog</a>.
           </p>
         </section>

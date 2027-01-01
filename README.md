@@ -29,7 +29,7 @@ npm ci
 npm run build
 ```
 
-A still picture shows while a scene loads, and stays for anyone without JavaScript or 3D graphics. If a scene's look changes, replace its picture with a new one. `public/scene-still.webp` is the head at `/?t=2`, which holds one moment with no menu: on a 1440 by 900 screen, it's the 870-pixel square whose centre is 720 across and 441 down. `public/voxel-case-still.webp` is 930 by 1200, at `/voxel-case?t=0`.
+A still picture shows while a scene loads, and stays for anyone without JavaScript or 3D graphics. If a scene's look changes, replace its picture with a new one. `public/scene-still.webp` is the head at `/?t=2`, which holds one moment with no menu: on a 1440 by 900 screen, it's the 870-pixel square whose centre is 720 across and 441 down. `public/voxel-case-still.webp` is 930 by 1200, at `/voxel-case?t=0`, and the Voxel case panel shows it too.
 
 ## Licence
 

@@ -55,7 +55,17 @@ const place = (width, height, open) => {
   if (open && upright) {
     const radius = clamp(height * 0.1, 50, 90),
       y = radius + 42;
-    return { room: width, x: width / 2, y, radius, ring: width * 0.44, drop: 20, left: 10, top: y + radius + 50, zoom: 1 };
+    return {
+      room: width,
+      x: width / 2,
+      y,
+      radius,
+      ring: width * 0.44,
+      drop: 20,
+      left: 10,
+      top: y + radius + 50,
+      zoom: 1,
+    };
   }
   // A very large screen gets a larger panel, and the head, its menu and the panel stay together in the middle
   const zoom = phone ? 1 : clamp(Math.min(width / 1920, height / 1080), 1, 1.6),
