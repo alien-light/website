@@ -32,12 +32,12 @@
         font-weight: 600;
         line-height: 1.2;
       }
-      #scene {
+      .view {
         position: relative;
         min-height: 0;
         overflow: hidden;
       }
-      #still,
+      .view img,
       canvas {
         position: absolute;
         inset: 0;
@@ -45,10 +45,10 @@
         width: 100%;
         height: 100%;
       }
-      #still {
+      .view img {
         object-fit: contain;
       }
-      #still[hidden] {
+      .view img[hidden] {
         display: none;
       }
       canvas {
@@ -72,15 +72,15 @@
       p {
         margin: 0;
       }
-      #message {
+      .message {
         min-height: 1.4em;
         color: #dfe4ec;
       }
-      #controls {
+      .controls {
         display: grid;
         gap: 0.6rem;
       }
-      #controls[hidden] {
+      .controls[hidden] {
         visibility: hidden; /* keeps its space, so the case doesn't jump when the scene starts */
       }
       #buttons {
@@ -109,7 +109,7 @@
         text-decoration: none;
         visibility: visible; /* stays when the other controls are hidden, so there's always a way home */
       }
-      #movement {
+      .movement {
         min-width: 4.75rem; /* as wide for Play as for Pause, so the buttons don't wrap differently */
       }
       button[aria-pressed="true"] {
@@ -117,27 +117,26 @@
         background: #2b3570;
       }
       @media (max-width: 30rem) {
-        #message {
+        .message {
           min-height: 2.8em; /* room for two lines, so the case doesn't jump when the words change */
         }
       }
     </style>
     <noscript>
       <style>
-        #controls[hidden] :is(button, p) {
+        .controls[hidden] :is(button, p) {
           display: none;
         }
       </style>
     </noscript>
     <script type="module" src="/voxel-case.js"></script>
   </head>
-  <body>
+  <body data-voxel-case>
     <header>
       <h1>Voxel case</h1>
     </header>
-    <main id="scene">
+    <main class="view">
       <img
-        id="still"
         src="/voxel-case-still.webp"
         width="930"
         height="1200"
@@ -145,8 +144,8 @@
       />
     </main>
     <footer>
-      <p id="message">A wave rolls through the case, blue in its troughs and red on its crests.</p>
-      <div id="controls" hidden>
+      <p class="message">A wave rolls through the case, blue in its troughs and red on its crests.</p>
+      <div class="controls" hidden>
         <div id="buttons">
           <div role="group" aria-label="What the lights show">
             <button type="button" data-show="wave">Wave</button>
@@ -154,9 +153,9 @@
             <button type="button" data-show="abduction">Abduction</button>
           </div>
           <div>
-            <button id="movement" type="button">Pause</button>
-            <button id="shell" type="button" aria-pressed="false">Hide shell</button>
-            <button id="reset" type="button">Reset view</button>
+            <button class="movement" type="button">Pause</button>
+            <button class="shell" type="button" aria-pressed="false">Hide shell</button>
+            <button class="reset" type="button">Reset view</button>
             <a id="home" href="/">Return home</a>
           </div>
         </div>

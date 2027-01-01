@@ -1,7 +1,9 @@
 // The home page: the chrome alien head covered in glyphs, with the site's menu floating around it.
 // This is the clock. Each frame it asks the menu how hot the alien should be, and hands the scene to the graphics card.
+import { densityFor } from "./density.js";
 import { createAlien } from "./home/alien.js";
 import { createBlink } from "./home/blink.js";
+import { createCase } from "./home/case.js";
 import { clamp } from "./home/colour.js";
 import { createDemo } from "./home/demo.js";
 import { fillBands } from "./home/glyphs.js";
@@ -24,7 +26,6 @@ const scene = {
   lids: [0, 0],
   upright: false,
 };
-const PIXELS = 5.2e6; // the most it draws, which is 1440 by 900 at double density. A larger screen gets a coarser canvas, to save memory.
 const stage = {}; // where everything sits now, on the way from `alone` to `aside`
 let alien = null,
   alone,
@@ -35,6 +36,7 @@ let alien = null,
   moving,
   visible = true,
   frame = 0,
+  stale = true, // the alien has to be drawn again, even behind the voxel case
   last = 0,
   pace = 16;
 
@@ -45,7 +47,15 @@ fillBands();
 const menu = createMenu(hero, wake),
   blink = createBlink(scene),
   demo = createDemo(hero.querySelector("#demo"), hero.querySelector("#status"), wake),
-  panels = createPanels(menu.attend);
+  showcase = createCase(document.querySelector("#voxel-case"), hero.querySelector("#status"), () => setMoving(!moving)),
+  panels = createPanels((link) => {
+    menu.attend(link);
+    showcase.show(link?.hash === "#voxel-case");
+  });
+const redraw = () => {
+  stale = true;
+  wake();
+};
 
 // Where the head sits, and how much of the width is its own. On a phone it leaves room for the ring under its chin.
 // Beside an open panel the head moves left, and on an upright phone it shrinks to the top with the panel below.
@@ -105,24 +115,29 @@ const resize = () => {
   Object.assign(stage, { width, height, phone, cell: phone ? 9 : 11 });
   alone = place(width, height, false);
   aside = place(width, height, true);
-  density = Math.min(finest, devicePixelRatio || 1, Math.sqrt(PIXELS / (width * height)));
+  density = densityFor(width, height, finest);
   settle();
   menu.resize(stage);
   alien?.resize(stage, stage, density);
-  wake();
+  redraw();
 };
 
 const tick = (now) => {
   frame = 0;
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  motion.awake = moving || demo.running;
-  if (moving) scene.time += dt;
+  motion.awake = false;
   const goal = +panels.open;
   if (shift !== goal) {
     shift = moving ? ease(shift, goal, 5, dt) : goal;
     settle();
+    stale = true;
   }
+  // Once the alien has moved aside for the voxel case, it holds its last frame, so only one of them draws
+  const held = showcase.open && shift === goal,
+    lively = moving && !held;
+  motion.awake ||= lively || demo.running;
+  if (lively) scene.time += dt;
 
   const { pointer, swipe } = menu,
     felt = menu.step(dt, scene, moving),
@@ -136,8 +151,8 @@ const tick = (now) => {
   menu.tint(running ? scene.heat : null);
 
   // The head follows a swipe, or looks towards the cursor, or sways by itself
-  if (swipe) scene.yaw = ease(scene.yaw, swipe.spin, 9, dt);
-  else if (moving) {
+  if (swipe && !held) scene.yaw = ease(scene.yaw, swipe.spin, 9, dt);
+  else if (lively) {
     const looking = pointer && !pointer.touch;
     scene.yaw = ease(
       scene.yaw,
@@ -148,10 +163,11 @@ const tick = (now) => {
     scene.lift = ease(scene.lift, looking ? (pointer.y / stage.height - 0.45) * 0.5 : 0, 1.6, dt);
     if (!running) blink.step(dt);
   }
-  hero.classList.toggle("drawn", !!alien?.draw(scene));
+  if (!held || stale) hero.classList.toggle("drawn", !!alien?.draw(scene));
+  stale = false;
 
   // A slow device draws fewer pixels
-  pace += (dt * 1000 - pace) * 0.03;
+  if (!held) pace += (dt * 1000 - pace) * 0.03;
   if (pace > 40 && density > 0.75) {
     finest = density * 0.8;
     pace = 16;
@@ -166,6 +182,7 @@ const setMoving = (value) => {
   if (!moving) demo.stop();
   pause.setAttribute("aria-label", moving ? "Pause movement" : "Play movement");
   hero.classList.toggle("paused", !moving);
+  showcase.setMoving(moving);
   wake();
 };
 hero.classList.toggle("held", fixedSecond !== null);
@@ -198,7 +215,7 @@ document.fonts?.ready.then(resize);
 // Where there is no graphics card the picture stays and nothing moves, until someone presses Play.
 const start = async (anyway) => {
   try {
-    alien = await createAlien(canvas, wake, anyway);
+    alien = await createAlien(canvas, redraw, anyway);
   } catch (error) {
     console.warn("The alien could not be drawn.", error);
   }

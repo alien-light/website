@@ -1,5 +1,6 @@
 // Shows the voxel case in three.js, with its 3,420 LEDs moving.
 // The case and its hardware come from the Blender model. The LEDs are drawn here, so they can change.
+// A page calls mountCase to put it in an element. The home page does that in its panel, and /voxel-case at the end of this file.
 import {
   AdditiveBlending,
   Box3,
@@ -35,6 +36,7 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import caseFile from "../models/voxel-case.glb"; // the build puts it inside the script
+import { densityFor } from "./density.js";
 import { GRID, SHOWS } from "./shows.js";
 
 // ---------------------------------------------------------------------------------------------
@@ -61,13 +63,6 @@ const PITCH = 0.012;
 
 const LIT = 1; // the layer that holds everything that gives off light
 const radians = MathUtils.degToRad;
-const find = (selector) => document.querySelector(selector);
-const holder = find("#scene");
-const still = find("#still"); // the picture that shows until the scene is ready
-const words = find("#message");
-const address = new URLSearchParams(location.search);
-const time = address.get("t")?.trim(); // ?show=abduction&t=8.6 holds one moment, for checking
-const fixedSecond = time && Number.isFinite(Number(time)) ? Number(time) : null; // null when there's no usable time
 
 /** Join the solid parts that share a material, so the case takes fewer draws. The shell stays apart. */
 function joinSolidParts(model, shell) {
@@ -168,13 +163,34 @@ function corners(box) {
   );
 }
 
-async function start() {
+/**
+ * Put the case in `root`, which holds its .view with a picture, its .message and its .controls.
+ * The page owns whether it moves: `toggle` is called when someone asks to pause or play, and the page answers with setMoving.
+ * `signal` takes the case out again and frees its graphics memory, even while it's still loading.
+ * `second` holds one moment. `scrolls` is for a page that scrolls: a swipe up or down and a plain wheel move the page instead.
+ */
+export async function mountCase(
+  root,
+  { signal = new AbortController().signal, moving, toggle, show: first, second: fixedSecond = null, scrolls = false },
+) {
+  const find = (selector) => root.querySelector(selector);
+  const holder = find(".view");
+  const still = holder.querySelector("img"); // the picture that shows until the scene is ready
+  const words = find(".message");
+  const buttons = root.querySelectorAll("[data-show]");
+
   const renderer = new WebGLRenderer({ antialias: true }); // tone mapping stays off, to keep the colours true
   renderer.autoClear = false;
+  signal.addEventListener("abort", () => {
+    renderer.setAnimationLoop(null);
+    renderer.dispose();
+    renderer.forceContextLoss(); // gives back everything the graphics card holds, without waiting for the garbage collector
+  });
 
   const scene = new Scene();
   const { buffer, byteOffset, byteLength } = caseFile;
   const { scene: model } = await new GLTFLoader().parseAsync(buffer.slice(byteOffset, byteOffset + byteLength), "");
+  if (signal.aborted) return null;
   const shell = prepareCase(model);
   scene.add(model, new HemisphereLight(0xffffff, 0x2a3550, 1.6));
   const lamp = new DirectionalLight(0xffffff, 1);
@@ -258,9 +274,9 @@ async function start() {
 
   let changed = true;
   const resize = () => {
-    const { clientWidth: width, clientHeight: height } = holder;
+    const { width, height } = holder.getBoundingClientRect(); // counts the home page's zoom, which clientWidth doesn't
     if (!width || !height) return;
-    const ratio = Math.min(devicePixelRatio, 2);
+    const ratio = densityFor(width, height);
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
     lit.setSize(Math.ceil((width * ratio) / 2), Math.ceil((height * ratio) / 2));
@@ -279,6 +295,11 @@ async function start() {
     "aria-label",
     "A see-through case of 3,420 small lights on ten clear films, with its hardware in the base. Arrow keys turn it, plus and minus zoom, and Space pauses or plays the movement.",
   );
+  if (scrolls) {
+    picture.style.touchAction = "pan-y"; // the browser scrolls for a swipe up or down, and leaves the rest to the case
+    const passOn = (event) => event.ctrlKey || event.metaKey || event.stopPropagation(); // a trackpad's pinch has ctrlKey too
+    holder.addEventListener("wheel", passOn, { capture: true, passive: true, signal });
+  }
   picture.addEventListener("keydown", (event) => {
     if (event.ctrlKey || event.altKey || event.metaKey) return; // the browser's own shortcuts, such as Ctrl and plus
     const step = 0.12;
@@ -289,7 +310,7 @@ async function start() {
     else if (event.key === "+" || event.key === "=") controls.dollyIn(1 / 1.1); // below 1 moves closer
     else if (event.key === "-") controls.dollyOut(1 / 1.1);
     else if (event.key === " ") {
-      if (!event.repeat) setMoving(!moving);
+      if (!event.repeat) toggle();
     } else return;
     event.preventDefault();
   });
@@ -297,7 +318,6 @@ async function start() {
   // The shows
   let show;
   let second = 0;
-  let moving = false;
   const pose = () => {
     holder.dataset.lit = showFrame(show.frame(second));
     const text = show.words(second);
@@ -306,56 +326,60 @@ async function start() {
   };
   const setMoving = (value) => {
     moving = value;
-    find("#movement").textContent = moving ? "Pause" : "Play";
+    find(".movement").textContent = moving ? "Pause" : "Play";
   };
   const choose = (name) => {
     show = SHOWS[name];
     second = fixedSecond === null ? (moving ? 0 : show.still) : fixedSecond;
-    for (const button of document.querySelectorAll("[data-show]"))
-      button.setAttribute("aria-pressed", String(button.dataset.show === name));
+    for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.show === name));
     pose();
   };
-  for (const button of document.querySelectorAll("[data-show]")) button.addEventListener("click", () => choose(button.dataset.show));
+  for (const button of buttons) button.addEventListener("click", () => choose(button.dataset.show), { signal });
 
-  const slow = matchMedia("(prefers-reduced-motion: reduce)");
-  setMoving(!slow.matches);
-  slow.addEventListener("change", () => setMoving(!slow.matches));
-  find("#movement").addEventListener("click", () => setMoving(!moving));
-  find("#shell").addEventListener("click", ({ currentTarget }) => {
-    shell.visible = !shell.visible;
-    currentTarget.setAttribute("aria-pressed", String(!shell.visible));
+  setMoving(moving);
+  find(".movement").addEventListener("click", toggle, { signal });
+  const shellButton = find(".shell");
+  const setShell = (value) => {
+    shell.visible = value;
+    shellButton.setAttribute("aria-pressed", String(!value));
     changed = true;
-  });
-  find("#reset").addEventListener("click", resetView);
+  };
+  setShell(true);
+  shellButton.addEventListener("click", () => setShell(!shell.visible), { signal });
+  find(".reset").addEventListener("click", resetView, { signal });
 
   resetView();
   resize();
-  new ResizeObserver(resize).observe(holder);
-  const asked = address.get("show");
-  choose(Object.hasOwn(SHOWS, asked) ? asked : FIRST_SHOW);
+  const watcher = new ResizeObserver(resize);
+  watcher.observe(holder);
+  choose(Object.hasOwn(SHOWS, first) ? first : FIRST_SHOW);
 
   // The browser can take the graphics away, such as when the driver restarts. Show the picture until they're back.
   let lost = false;
-  picture.addEventListener("webglcontextlost", () => {
+  const lose = () => {
     lost = true;
     still.hidden = false;
     picture.style.visibility = "hidden";
-  });
-  picture.addEventListener("webglcontextrestored", () => {
+    words.textContent = "The graphics card stopped drawing the case. It carries on once the card is back.";
+  };
+  const recover = () => {
     lost = false;
-    changed = true; // draws again even when the movement is paused
-  });
+    pose(); // draws again even when the movement is paused
+  };
+  picture.addEventListener("webglcontextlost", lose, { signal });
+  picture.addEventListener("webglcontextrestored", recover, { signal });
 
   const timer = new Timer();
   timer.connect(document); // a hidden tab doesn't make the movement jump
   renderer.setAnimationLoop((now) => {
     timer.update(now);
+    if (lost) return;
     controls.update();
     if (moving && fixedSecond === null) {
       second = (second + timer.getDelta()) % show.lasts;
       pose();
     }
-    if (!changed || lost) return; // nothing moved, so leave the graphics card alone
+    if (!changed) return; // nothing moved, so leave the graphics card alone
     changed = false;
     draw();
     still.hidden = true;
@@ -364,10 +388,42 @@ async function start() {
   });
 
   holder.append(picture);
-  find("#controls").hidden = false;
+  find(".controls").hidden = false;
+  signal.addEventListener("abort", () => {
+    watcher.disconnect();
+    controls.dispose();
+    timer.dispose();
+    picture.remove();
+    still.hidden = false;
+    delete holder.dataset.ready;
+    find(".controls").hidden = true;
+  });
+  return { setMoving };
 }
 
-start().catch((error) => {
-  console.error(error);
-  words.textContent = "The 3D case didn't start. Check that hardware acceleration is on in your browser, then reload.";
-});
+// The case's own page: ?show=abduction&t=8.6 holds one moment, for checking
+const page = document.querySelector("body[data-voxel-case]");
+if (page) {
+  const address = new URLSearchParams(location.search);
+  const time = address.get("t")?.trim();
+  const second = time && Number.isFinite(Number(time)) ? Number(time) : null; // null when there's no usable time
+  const slow = matchMedia("(prefers-reduced-motion: reduce)");
+  let moving = !slow.matches;
+  let mounted = null;
+  const move = (value) => {
+    moving = value;
+    mounted?.setMoving(value);
+  };
+  slow.addEventListener("change", () => move(!slow.matches));
+  mountCase(page, { moving, toggle: () => move(!moving), show: address.get("show"), second }).then(
+    (made) => {
+      mounted = made;
+      move(moving); // it may have changed while the case loaded
+    },
+    (error) => {
+      console.error(error);
+      page.querySelector(".message").textContent =
+        "The 3D case didn't start. Check that hardware acceleration is on in your browser, then reload.";
+    },
+  );
+}

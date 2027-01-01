@@ -10,6 +10,7 @@ await build({
   minify: true,
   format: "esm",
   target: "es2022",
+  external: ["/voxel-case.js"], // the home page loads it when its panel opens
   legalComments: "inline", // keeps three.js's licence notice
   loader: { ".bin": "binary", ".glb": "binary", ".glsl": "text", ".webp": "binary" },
 });

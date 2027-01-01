@@ -320,13 +320,14 @@ export const createMenu = (hero, wake) => {
   addEventListener("pointercancel", release);
 
   // On the ring a swipe never opens an item, and a tap on one at the side brings it to the front first
+  // A click from the keyboard always opens it: Firefox gives that a detail of 1 too, but no pointerType
   nav.addEventListener(
     "click",
     (e) => {
       const item = items.find(({ el }) => el.contains(e.target));
       if (!item || !stage.phone) return;
       if (open) setOpen(false);
-      else if (e.detail && (swiped || item !== front())) {
+      else if (e.detail && e.pointerType !== "" && (swiped || item !== front())) {
         e.preventDefault();
         e.stopPropagation();
         if (!swiped) {

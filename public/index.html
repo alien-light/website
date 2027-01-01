@@ -504,17 +504,86 @@
         background: #6c74c4;
       }
       section > ul + p,
-      section > :is(pre, dl, img) + p {
+      section > :is(pre, dl, .controls) + p {
         margin-top: 26px;
       }
-      #panel img {
-        display: block;
-        width: auto;
-        max-width: 100%;
-        height: auto;
-        max-height: 56svh;
-        margin: 26px auto 0;
+      /* The voxel case, and its picture until it's drawn */
+      .view {
+        position: relative;
+        height: min(56svh, 640px);
+        margin: 26px auto 14px;
+        overflow: hidden;
         border-radius: 48px 8px;
+        background: #0b0e14;
+      }
+      .view > * {
+        position: absolute;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      .view img[hidden] {
+        display: none;
+      }
+      .view canvas {
+        cursor: grab;
+      }
+      .view canvas:active {
+        cursor: grabbing;
+      }
+      .view canvas:focus-visible {
+        border-radius: inherit;
+        outline-offset: -3px;
+      }
+      .message {
+        min-height: 3.5em; /* two lines, so nothing jumps when the words change */
+        color: var(--ink);
+      }
+      .controls:not([hidden]),
+      .loading .controls {
+        display: grid;
+        gap: 10px;
+        margin-top: 12px;
+      }
+      .loading .controls[hidden] {
+        visibility: hidden; /* keeps its space */
+      }
+      .controls div {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .controls button {
+        min-height: 44px;
+        padding: 0 16px;
+        border: 1px solid #6c74c4;
+        border-radius: 99px;
+        color: var(--ink);
+        font-size: 13px;
+      }
+      .controls button:is(:hover, [aria-pressed="true"]) {
+        background: #2b3570;
+      }
+      .movement {
+        min-width: 84px; /* as wide for Play as for Pause */
+      }
+      .controls p {
+        font-size: 13px;
+      }
+      /* A slow connection makes the browser fetch a lazy picture from far away, before scene.js can hide the panels.
+   So this keeps it back. It shows after all if that script never starts, and at once without JavaScript. */
+      @media (scripting: enabled) {
+        :root:not(.single) .view img {
+          animation: hold-back 10s !important;
+        }
+      }
+      @keyframes hold-back {
+        from,
+        to {
+          translate: 0 20000px; /* too far for any browser to fetch early, and hidden by its box */
+        }
       }
 
       /* The single view, once scene.js has started. It fills the screen, and a panel opens beside the alien, or below it on a phone.
@@ -565,6 +634,9 @@
         }
         & .band {
           margin-right: 60px;
+        }
+        & .view {
+          height: clamp(240px, 38svh, 640px); /* leaves room for its buttons */
         }
         & .closer {
           position: sticky;
@@ -806,18 +878,32 @@ Colour:  #a020ff</pre>
 
         <section id="voxel-case">
           <div class="band" aria-hidden="true"></div>
-          <p class="wip">Work in progress</p>
           <h2>A case made of light</h2>
           <p>A see-through case of 3,420 small lights, which show a wave, a ghost PC or an abduction.</p>
-          <img
-            src="/voxel-case-still.webp"
-            width="930"
-            height="1200"
-            loading="lazy"
-            alt="A see-through case of small lights, with a wave lit across it, blue in its troughs and red on its crests"
-          />
-          <p>The plan is to have it turning right here. For now, it has its own page.</p>
-          <a class="action" href="/voxel-case">See it in 3D</a>
+          <div class="view">
+            <img
+              src="/voxel-case-still.webp"
+              width="930"
+              height="1200"
+              loading="lazy"
+              alt="A see-through case of small lights, with a wave lit across it, blue in its troughs and red on its crests"
+            />
+          </div>
+          <p class="message">A wave rolls through the case, blue in its troughs and red on its crests.</p>
+          <div class="controls" hidden>
+            <div role="group" aria-label="What the lights show">
+              <button type="button" data-show="wave">Wave</button>
+              <button type="button" data-show="ghost">Ghost PC</button>
+              <button type="button" data-show="abduction">Abduction</button>
+            </div>
+            <div>
+              <button class="movement" type="button">Pause</button>
+              <button class="shell" type="button" aria-pressed="false">Hide shell</button>
+              <button class="reset" type="button">Reset view</button>
+            </div>
+            <p>Drag sideways to turn. Pinch, or hold Ctrl and scroll, to zoom.</p>
+          </div>
+          <p><a href="/voxel-case">Open the case on its own page</a></p>
         </section>
 
         <section id="roadmap">

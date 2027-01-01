@@ -39,6 +39,7 @@ export const createPanels = (changed) => {
   closer.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   closer.addEventListener("click", close);
   frame.prepend(closer);
+  for (const section of sections) section.hidden = true; // or the browser may fetch the pictures in them
   frame.tabIndex = -1;
   frame.inert = true;
   frame.setAttribute("role", "region");
