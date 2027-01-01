@@ -77,12 +77,12 @@ const place = (width, height, open) => {
       zoom: 1,
     };
   }
-  // A very large screen gets a larger panel, and the head, its menu and the panel stay together in the middle
+  // A very large screen gets a larger panel and menu, and the head, its menu and the panel stay together in the middle
   const zoom = phone ? 1 : clamp(Math.min(width / 1920, height / 1080), 1, 1.6),
     panel = Math.min(600 * zoom, width * 0.42) + 34 * zoom,
     free = !open ? width : phone ? width * 0.42 : width - panel,
     radius = phone ? Math.min(free * 0.46, (height - 150) / 2) : Math.min(height * 0.42, free * 0.3),
-    room = open && !phone ? Math.min(free, radius * 1.92 + 520) : free,
+    room = open && !phone ? Math.min(free, radius * 1.92 + 520 * zoom) : free,
     start = open && !phone ? (width - panel - room) / 2 : 0;
   return {
     room,

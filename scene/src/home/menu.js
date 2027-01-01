@@ -119,14 +119,14 @@ export const createMenu = (hero, wake) => {
   const float = ({ index, side, level, width, shown }, time, yaw, lift, kept) => ({
     x: clamp(
       stage.x +
-        side * (halfWidth(level) * stage.radius + 34 + width / 2 - (1 - shown) * 30) +
+        side * (halfWidth(level) * stage.radius + (34 + width / 2 - (1 - shown) * 30) * stage.zoom) +
         yaw * stage.radius * 0.03 +
         Math.sin(time * 0.7 + index * 2.1) * 3,
-      stage.x - stage.room / 2 + width / 2 + 10,
-      stage.x + stage.room / 2 - width / 2 - 10,
+      stage.x - stage.room / 2 + (width / 2 + 10) * stage.zoom,
+      stage.x + stage.room / 2 - (width / 2 + 10) * stage.zoom,
     ),
     y: stage.y + (level + lift * 0.04) * stage.radius + Math.sin(time * 0.9 + index * 1.7) * 5,
-    scale: 1,
+    scale: stage.zoom, // in step with the panel on a very large screen
     opacity: shown,
     words: shown > 0.85 && (rest < WORDS || kept),
     lean: -side,
