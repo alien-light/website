@@ -91,6 +91,7 @@ export const createAlien = async (canvas, changed, anyway) => {
     density = 1,
     size,
     place,
+    sheetTile,
     ready = false;
 
   const buffer = (data, target = gl.ARRAY_BUFFER) => {
@@ -99,9 +100,10 @@ export const createAlien = async (canvas, changed, anyway) => {
     gl.bufferData(target, data, gl.STATIC_DRAW);
     return made;
   };
+  const textures = [];
   const texture = (unit, image) => {
     gl.activeTexture(gl.TEXTURE0 + unit);
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.bindTexture(gl.TEXTURE_2D, (textures[unit] ??= gl.createTexture()));
     for (const [key, value] of [
       ["WRAP_S", "CLAMP_TO_EDGE"],
       ["WRAP_T", "CLAMP_TO_EDGE"],
@@ -116,6 +118,7 @@ export const createAlien = async (canvas, changed, anyway) => {
   };
 
   const start = () => {
+    textures.length = 0; // a lost graphics card takes them with it
     field = compile(gl, fieldVertex, fieldFragment);
     head = compile(gl, headVertex, headFragment);
     buffers = {
@@ -135,7 +138,9 @@ export const createAlien = async (canvas, changed, anyway) => {
     canvas.width = Math.round(size.width * density);
     canvas.height = Math.round(size.height * density);
     gl.viewport(0, 0, canvas.width, canvas.height);
-    texture(1, drawSheet(Math.ceil(place.cell * density * 1.3)));
+    const tile = Math.ceil(place.cell * density * 1.3);
+    if (ready && tile === sheetTile) return;
+    texture(1, drawSheet((sheetTile = tile)));
   };
 
   const use = ({ program, at }, { time, heat, aim }) => {

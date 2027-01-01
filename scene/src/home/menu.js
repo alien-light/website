@@ -122,8 +122,8 @@ export const createMenu = (hero, wake) => {
         side * (halfWidth(level) * stage.radius + 34 + width / 2 - (1 - shown) * 30) +
         yaw * stage.radius * 0.03 +
         Math.sin(time * 0.7 + index * 2.1) * 3,
-      width / 2 + 10,
-      stage.room - width / 2 - 10,
+      stage.x - stage.room / 2 + width / 2 + 10,
+      stage.x + stage.room / 2 - width / 2 - 10,
     ),
     y: stage.y + (level + lift * 0.04) * stage.radius + Math.sin(time * 0.9 + index * 1.7) * 5,
     scale: 1,
@@ -352,14 +352,12 @@ export const createMenu = (hero, wake) => {
     // Words stay on show beside an open panel, with its item at the front of the ring
     attend(link) {
       beside = !!link;
-      held = false;
-      rest = 0;
+      setOpen(false);
       const item = items.find(({ el }) => el === link);
       if (item) bring(item);
-      wake();
     },
     // A click on the alien itself, not on an item and not at the end of a swipe
-    onAlien: (e) => !open && !swiped && !e.target.closest("a, button") && fromHead(locate(e)) === 0,
+    onAlien: (e) => !(open && stage.phone) && !swiped && !e.target.closest("a, button") && fromHead(locate(e)) === 0,
     resize(next) {
       stage = next;
       for (const item of items) item.width = item.el.offsetWidth;

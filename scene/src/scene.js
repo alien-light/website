@@ -24,12 +24,14 @@ const scene = {
   lids: [0, 0],
   upright: false,
 };
+const PIXELS = 5.2e6; // the most it draws, which is 1440 by 900 at double density. A larger screen gets a coarser canvas, to save memory.
 const stage = {}; // where everything sits now, on the way from `alone` to `aside`
 let alien = null,
   alone,
   aside,
   shift = 0, // how far along that way: 1 is beside an open panel
-  density = Math.min(2, devicePixelRatio || 1),
+  finest = 2, // canvas pixels to a CSS pixel, at most
+  density = 1,
   moving,
   visible = true,
   frame = 0,
@@ -55,16 +57,19 @@ const place = (width, height, open) => {
       y = radius + 42;
     return { room: width, x: width / 2, y, radius, ring: width * 0.44, drop: 20, left: 10, top: y + radius + 50 };
   }
-  const room = !open ? width : phone ? width * 0.42 : width - Math.min(600, width * 0.42) - 34;
+  // On a very wide screen the head and the panel stay together in the middle
+  const panel = Math.min(600, width * 0.42) + 34,
+    room = !open ? width : phone ? width * 0.42 : Math.min(width - panel, height * 1.4),
+    start = open && !phone ? (width - panel - room) / 2 : 0;
   const radius = phone ? Math.min(room * 0.46, (height - 150) / 2) : Math.min(height * 0.42, room * 0.3);
   return {
     room,
-    x: room / 2,
+    x: start + room / 2,
     y: phone ? height / 2 - 28 : height * 0.49,
     radius,
     ring: Math.min(room * 0.44, Math.max(radius * 1.15, 170)),
     drop: 30,
-    left: room,
+    left: start + room,
     top: phone ? 66 : 76,
   };
 };
@@ -86,6 +91,7 @@ const resize = () => {
   Object.assign(stage, { width, height, phone, cell: phone ? 9 : 11 });
   alone = place(width, height, false);
   aside = place(width, height, true);
+  density = Math.min(finest, devicePixelRatio || 1, Math.sqrt(PIXELS / (width * height)));
   settle();
   menu.resize(stage);
   alien?.resize(stage, stage, density);
@@ -133,7 +139,7 @@ const tick = (now) => {
   // A slow device draws fewer pixels
   pace += (dt * 1000 - pace) * 0.03;
   if (pace > 40 && density > 0.75) {
-    density *= 0.8;
+    finest = density * 0.8;
     pace = 16;
     resize();
   }

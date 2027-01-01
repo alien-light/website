@@ -1,13 +1,13 @@
 # alien-light.com
 
-The website of Alien Light. It's two pages. The home page is the chrome alien head covered in glyphs, with the menu floating around it, drawn with WebGL. At `/voxel-case`, three.js draws a see-through case of 3,420 small lights. It's built with the help of [Awesome Humans](https://awesome-humans.net) and an [Australian Cattle Dog](https://heelr.dev).
+The website of Alien Light. It's two pages. The home page is the chrome alien head covered in glyphs, with the menu floating around it, drawn with WebGL. Choosing an item opens its panel beside the alien, at its own address, such as `/#roadmap`. Without the script, the same words run down a plain page. At `/voxel-case`, three.js draws a see-through case of 3,420 small lights. It's built with the help of [Awesome Humans](https://awesome-humans.net) and an [Australian Cattle Dog](https://heelr.dev).
 
 A push to `main` deploys `public/` to Cloudflare, and a pull request gets a preview at its own URL. Both need two repository secrets, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and are skipped without them.
 
 ## Preview it
 
 ```sh
-npx wrangler@4.175.0 dev
+npx wrangler@4.177.0 dev
 ```
 
 It applies `public/_headers`, as the live site does. A plain file server shows the pages without their security policy.
@@ -18,6 +18,7 @@ The home page's scene starts in `scene/src/scene.js`, and its parts are in `scen
 
 - `alien.js` and the `.glsl` files draw the field and the head through the same glyphs.
 - `menu.js` is the menu: three items a side on a wide screen, a ring that turns with a swipe on a phone, and a list when opened with Menu. `almond.js` is the shape of an item.
+- `panels.js` opens the section of `public/index.html` that the address names. `escape.js` decides what one press of Escape undoes.
 - `blink.js` is the blink, `demo.js` is the load that rises and falls, and `glyphs.js` and `colour.js` hold the script and the colours.
 
 Its head and reflections are `scene/models/head.bin` and `scene/models/studio.webp`, which `scene/pack.py` makes from `alien.glb` and `studio.hdr`. The voxel case is `scene/src/voxel-case.js`, and what its lights show is in `scene/src/shows.js`. The numbers worth changing are at the top of each file, and the models are in `scene/models/`. Then rebuild `public/scene.js` and `public/voxel-case.js`, and commit them with your change:
