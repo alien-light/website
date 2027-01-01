@@ -8,7 +8,7 @@ varying vec3 normal, spot;
 varying float edge;
 const float CAMERA = 10.9;
 
-// tools/pack.py stores whole numbers
+// scene/pack.py stores whole numbers
 void main() {
   vec3 local = place * 2. / 8191.;
   vec2 fold = facing / 2047.;

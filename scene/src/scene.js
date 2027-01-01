@@ -2,12 +2,15 @@
 // This is the clock. Each frame it asks the menu how hot the alien should be, and hands the scene to the graphics card.
 import { createAlien } from "./home/alien.js";
 import { createBlink } from "./home/blink.js";
+import { clamp } from "./home/colour.js";
 import { createDemo } from "./home/demo.js";
 import { fillBands } from "./home/glyphs.js";
 import { createMenu } from "./home/menu.js";
 import { ease, motion } from "./home/motion.js";
+import { createPanels } from "./home/panels.js";
 
 const hero = document.querySelector(".hero"),
+  main = hero.parentElement,
   canvas = hero.querySelector("canvas"),
   pause = hero.querySelector("#pause");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -21,8 +24,11 @@ const scene = {
   lids: [0, 0],
   upright: false,
 };
+const stage = {}; // where everything sits now, on the way from `alone` to `aside`
 let alien = null,
-  stage,
+  alone,
+  aside,
+  shift = 0, // how far along that way: 1 is beside an open panel
   density = Math.min(2, devicePixelRatio || 1),
   moving,
   visible = true,
@@ -36,23 +42,51 @@ const wake = () => {
 fillBands();
 const menu = createMenu(hero, wake),
   blink = createBlink(scene),
-  demo = createDemo(hero.querySelector("#demo"), hero.querySelector("#status"), wake);
+  demo = createDemo(hero.querySelector("#demo"), hero.querySelector("#status"), wake),
+  panels = createPanels(menu.attend);
 
-// Where the head sits. On a phone it leaves room for the ring under its chin.
+// Where the head sits, and how much of the width is its own. On a phone it leaves room for the ring under its chin.
+// Beside an open panel the head moves left, and on an upright phone it shrinks to the top with the panel below.
+const place = (width, height, open) => {
+  const phone = width <= 900,
+    upright = phone && height >= width;
+  if (open && upright) {
+    const radius = clamp(height * 0.1, 50, 90),
+      y = radius + 42;
+    return { room: width, x: width / 2, y, radius, ring: width * 0.44, drop: 20, left: 10, top: y + radius + 50 };
+  }
+  const room = !open ? width : phone ? width * 0.42 : width - Math.min(600, width * 0.42) - 34;
+  const radius = phone ? Math.min(room * 0.46, (height - 150) / 2) : Math.min(height * 0.42, room * 0.3);
+  return {
+    room,
+    x: room / 2,
+    y: phone ? height / 2 - 28 : height * 0.49,
+    radius,
+    ring: Math.min(room * 0.44, Math.max(radius * 1.15, 170)),
+    drop: 30,
+    left: room,
+    top: phone ? 66 : 76,
+  };
+};
+const settle = () => {
+  for (const key in alone) stage[key] = alone[key] + (aside[key] - alone[key]) * shift;
+  // The picture sits where the head does, in case it's needed
+  for (const [name, value] of Object.entries({
+    centre: stage.x,
+    middle: stage.y,
+    radius: stage.radius,
+    left: aside.left,
+    top: aside.top,
+  }))
+    main.style.setProperty(`--${name}`, `${value.toFixed(1)}px`);
+};
 const resize = () => {
   const { width, height } = hero.getBoundingClientRect(),
     phone = width <= 900;
-  stage = phone
-    ? {
-        width,
-        height,
-        phone,
-        cell: 9,
-        x: width / 2,
-        y: height / 2 - 28,
-        radius: Math.min(width * 0.46, (height - 150) / 2),
-      }
-    : { width, height, phone, cell: 11, x: width / 2, y: height * 0.49, radius: Math.min(height * 0.42, width * 0.3) };
+  Object.assign(stage, { width, height, phone, cell: phone ? 9 : 11 });
+  alone = place(width, height, false);
+  aside = place(width, height, true);
+  settle();
   menu.resize(stage);
   alien?.resize(stage, stage, density);
   wake();
@@ -64,6 +98,11 @@ const tick = (now) => {
   last = now;
   motion.awake = moving || demo.running;
   if (moving) scene.time += dt;
+  const goal = +panels.open;
+  if (shift !== goal) {
+    shift = moving ? ease(shift, goal, 5, dt) : goal;
+    settle();
+  }
 
   const { pointer, swipe } = menu,
     felt = menu.step(dt, scene, moving),
@@ -82,7 +121,7 @@ const tick = (now) => {
     const looking = pointer && !pointer.touch;
     scene.yaw = ease(
       scene.yaw,
-      looking ? (pointer.x / stage.width - 0.5) * 1.4 : Math.sin(scene.time * 0.35) * 0.45,
+      looking ? ((pointer.x - stage.x) / stage.width) * 1.4 : Math.sin(scene.time * 0.35) * 0.45,
       1.6,
       dt,
     );
@@ -119,7 +158,16 @@ reduced.addEventListener("change", () => setMoving(!reduced.matches && fixedSeco
 for (const type of ["pointermove", "pointerdown", "keydown", "wheel"])
   addEventListener(type, blink.disturb, { passive: true });
 
+hero.addEventListener("click", (e) => {
+  if (panels.open && menu.onAlien(e)) panels.close();
+});
+
+// Until here it's a plain page, and it stays one if this script doesn't load
+document.documentElement.classList.add("single");
 resize();
+panels.show();
+shift = +panels.open;
+settle();
 new ResizeObserver(resize).observe(hero);
 new IntersectionObserver(([entry]) => {
   visible = entry.isIntersecting;

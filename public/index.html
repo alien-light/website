@@ -30,7 +30,6 @@
         box-sizing: border-box;
       }
       html {
-        scroll-behavior: smooth;
         -webkit-text-size-adjust: 100%;
       }
       body {
@@ -120,19 +119,22 @@
       }
 
       /* The first screen: the alien, its menu and two buttons */
-      .hero {
-        --tall: max(100svh, 660px);
+      main {
+        --tall: 100svh;
         --radius: min(var(--tall) * 0.42, 30vw);
         --middle: calc(var(--tall) * 0.49);
+        --centre: 50%;
+      }
+      .hero {
         position: relative;
         height: var(--tall);
         overflow: hidden;
         isolation: isolate;
       }
-      /* A picture of the alien until the live one is drawn, in the same place: resize() in scene.js does the same sums */
+      /* A picture of the alien until the live one is drawn, in the same place: place() in scene.js does the same sums */
       #still {
         position: absolute;
-        left: 50%;
+        left: var(--centre);
         top: var(--middle);
         width: calc(var(--radius) * 2.3);
         height: auto;
@@ -282,7 +284,7 @@
       }
 
       /* In use, an item turns to chrome with the alien's light inside, and its dot opens into an eye */
-      #menu :is(a, button):is(.near, :focus-visible, :active, [aria-pressed="true"]) {
+      #menu :is(a, button):is(.near, :focus-visible, :active, [aria-pressed="true"], [aria-current]) {
         color: #fff;
         text-shadow: 0 0 14px rgb(255 255 255 / 0.45);
 
@@ -364,15 +366,15 @@
         opacity: 0;
       }
 
-      /* The rest of the page */
-      main > section:not(.hero),
+      /* What the menu opens, here down a plain page */
+      #panel > section,
       footer {
         max-width: 816px;
         margin-inline: auto;
         padding: clamp(72px, 11vw, 136px) 24px 0;
       }
-      #about:focus {
-        outline: none;
+      .closer {
+        display: none;
       }
       .band {
         height: 34px;
@@ -444,6 +446,25 @@
         padding: 22px 0;
         border-top: 1px solid var(--line);
       }
+      /* A light for each: blue when done, red for now, and not lit yet */
+      ol span::before {
+        content: "";
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        margin-right: 10px;
+        border: 1px solid #6c74c4;
+        border-radius: 92% 8%;
+      }
+      ol .done::before {
+        border-color: #2a5cff;
+        background: #2a5cff;
+      }
+      ol .now::before {
+        border-color: #ff1f3a;
+        background: #ff1f3a;
+        box-shadow: 0 0 10px 1px #ff1f3a;
+      }
       h3 {
         font-size: 16px;
       }
@@ -463,11 +484,127 @@
         font-weight: 350;
       }
 
+      /* The single view, once scene.js has started. It fills the screen, and a panel opens beside the alien, or below it on a phone.
+   scene.js sets --left and --top, which are the corner of the space a panel has. */
+      .single {
+        & .hero {
+          position: fixed;
+          inset: 0;
+          height: auto;
+        }
+        & :is(.skip, footer) {
+          display: none;
+        }
+        & #panel {
+          --edge: 34px;
+          position: fixed;
+          inset: var(--top) var(--edge) var(--edge) var(--left);
+          height: fit-content;
+          max-height: calc(100% - var(--top) - var(--edge));
+          margin-block: auto;
+          overflow: hidden auto;
+          overscroll-behavior: contain;
+          scrollbar-width: thin;
+          scrollbar-color: #3d437f transparent;
+          padding: 40px;
+          border: 1.5px solid #3d437f;
+          border-radius: 72px 10px;
+          background: rgb(9 10 28 / 0.92);
+          outline-offset: -5px;
+          opacity: 0;
+          translate: 40px 0;
+        }
+        & #panel.open {
+          opacity: 1;
+          translate: 0 0;
+        }
+        & .hero.drawn:not(.paused) ~ #panel {
+          transition:
+            opacity 0.3s,
+            translate 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+        & #panel > section {
+          max-width: none;
+          padding: 0;
+          scroll-margin-top: 200px; /* so that going to its address leaves the panel at its top */
+        }
+        & .band {
+          margin-right: 60px;
+        }
+        & .closer {
+          position: sticky;
+          top: -18px;
+          z-index: 1;
+          float: right;
+          display: grid;
+          place-items: center;
+          width: 44px;
+          height: 44px;
+          margin: -18px -18px 0 0;
+          border-radius: 50%;
+          background: var(--paper);
+          color: var(--ink);
+        }
+        & .closer svg {
+          width: 22px;
+          stroke-width: 1.6;
+        }
+      }
+      /* Without the script, the menu is a plain row of links. It waits a second, so it doesn't flash up before the script. */
+      :root:not(.single) {
+        & :is(.hero canvas, .tools, #demo, .rim) {
+          display: none;
+        }
+        & #menu {
+          inset: auto 24px 40px;
+          pointer-events: auto;
+          animation: appear 0.3s 1s backwards;
+        }
+        & #menu ul {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: center;
+          gap: 12px;
+        }
+        & #menu a {
+          position: static;
+          border: 1px solid #3d437f;
+          background: var(--paper);
+          opacity: 1;
+        }
+        & #menu a::before,
+        & #menu a::after {
+          display: none;
+        }
+      }
+      @keyframes appear {
+        from {
+          opacity: 0;
+        }
+      }
+
       @media (max-width: 900px) {
-        .hero {
-          --tall: max(100svh, 560px);
+        .single #panel {
+          --edge: 10px;
+          max-width: 640px;
+          margin: 0 auto;
+          padding: 26px 22px;
+          border-radius: 44px 8px;
+          translate: 0 40px;
+        }
+        .single .closer {
+          top: -16px;
+          margin: -16px -12px 0 0;
+        }
+        /* The Menu list covers a panel until it closes */
+        .single .listing ~ #panel {
+          visibility: hidden;
+        }
+        main {
           --radius: min(46vw, (var(--tall) - 150px) / 2);
           --middle: calc(var(--tall) / 2 - 28px);
+        }
+        .hero {
           touch-action: pan-y;
         }
         #menu :is(a, button)::after {
@@ -490,9 +627,6 @@
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        html {
-          scroll-behavior: auto;
-        }
         *,
         ::before,
         ::after {
@@ -501,42 +635,10 @@
         }
       }
     </style>
-    <noscript
-      ><style>
-        /* Without the script, the menu is a plain row of links */
-        .hero canvas,
-        .tools,
-        #menu #demo {
-          display: none;
-        }
-        #menu {
-          inset: auto 24px 40px;
-          pointer-events: auto;
-        }
-        #menu ul {
-          display: flex;
-          flex-wrap: wrap;
-          justify-content: center;
-          gap: 12px;
-        }
-        #menu :is(a, button) {
-          position: static;
-          opacity: 1;
-          pointer-events: auto;
-        }
-        #menu a::before,
-        #menu a::after {
-          display: none;
-        }
-        #menu a {
-          border: 1px solid #3d437f;
-        }
-      </style></noscript
-    >
     <script type="module" src="/scene.js"></script>
   </head>
   <body>
-    <a class="skip" href="#about">Skip to the content</a>
+    <a class="skip" href="#panel">Skip to the content</a>
     <main>
       <section class="hero">
         <img
@@ -565,7 +667,7 @@
         </div>
         <nav id="menu" aria-label="Site menu">
           <ul>
-            <li><a href="https://github.com/alien-light/alien-light#readme">Docs</a></li>
+            <li><a href="#docs">Docs</a></li>
             <li><button id="demo" type="button" aria-pressed="false">Demo</button></li>
             <li><a href="#run">Run it</a></li>
             <li><a href="/voxel-case">Voxel case</a></li>
@@ -584,76 +686,98 @@
         <p id="status" class="unseen" role="status"></p>
       </section>
 
-      <section id="about" tabindex="-1">
-        <div class="band" aria-hidden="true"></div>
-        <h2>It reads the load and answers in light</h2>
-        <p>
-          One engine works out the colour at each point of a 3D scene, and sends it to the lights through
-          <a href="https://openrgb.org">OpenRGB</a>.
-        </p>
-        <p>
-          The first light source is how hard the PC is working. The next is the monitor’s picture. Colours fade, and
-          never flash.
-        </p>
-        <pre><span>$</span> alien-light load
+      <div id="panel">
+        <section id="docs">
+          <div class="band" aria-hidden="true"></div>
+          <h2>It reads the load and answers in light</h2>
+          <p>
+            One engine works out the colour at each point of a 3D scene, and sends it to the lights through
+            <a href="https://openrgb.org">OpenRGB</a>.
+          </p>
+          <p>
+            The first light source is how hard the PC is working. The next is the monitor’s picture. Colours fade, and
+            never flash.
+          </p>
+          <pre><span>$</span> alien-light load
 <span>CPU: 12% / GPU: 50% / Memory: 39% / Colour: #a020ff</span></pre>
-      </section>
+        </section>
 
-      <section id="run">
-        <div class="band" aria-hidden="true"></div>
-        <h2>Four commands, in order</h2>
-        <p>Only the last one changes a device.</p>
-        <dl>
-          <div>
-            <dt><code>alien-light devices</code></dt>
-            <dd>Lists the devices OpenRGB has found.</dd>
-          </div>
-          <div>
-            <dt><code>alien-light load</code></dt>
-            <dd>Shows how hard the PC is working, and the colour that gives.</dd>
-          </div>
-          <div>
-            <dt><code>alien-light run --dry-run</code></dt>
-            <dd>Prints each colour it would send.</dd>
-          </div>
-          <div>
-            <dt><code>alien-light run --device 'Example Fan Hub'</code></dt>
-            <dd>Makes a device follow the load, until you press Ctrl+C.</dd>
-          </div>
-        </dl>
-        <p>
-          It needs OpenRGB 1.0 or later running on the same PC, and Rust to build it. There’s no release yet. It’s been
-          tried on Linux with real devices, but not on Windows.
-        </p>
-        <a class="action" href="https://github.com/alien-light/alien-light#run-it">Build it from source</a>
-      </section>
+        <section id="run">
+          <div class="band" aria-hidden="true"></div>
+          <h2>Four commands, in order</h2>
+          <p>Only the last one changes a device.</p>
+          <dl>
+            <div>
+              <dt><code>alien-light devices</code></dt>
+              <dd>Lists the devices OpenRGB has found.</dd>
+            </div>
+            <div>
+              <dt><code>alien-light load</code></dt>
+              <dd>Shows how hard the PC is working, and the colour that gives.</dd>
+            </div>
+            <div>
+              <dt><code>alien-light run --dry-run</code></dt>
+              <dd>Prints each colour it would send.</dd>
+            </div>
+            <div>
+              <dt><code>alien-light run --device 'Example Fan Hub'</code></dt>
+              <dd>Makes a device follow the load, until you press Ctrl+C.</dd>
+            </div>
+          </dl>
+          <p>
+            It needs OpenRGB 1.0 or later running on the same PC, and Rust to build it. There’s no release yet. It’s been
+            tried on Linux with real devices, but not on Windows.
+          </p>
+          <a class="action" href="https://github.com/alien-light/alien-light#run-it">Build it from source</a>
+        </section>
 
-      <section id="roadmap">
-        <div class="band" aria-hidden="true"></div>
-        <h2>What’s done, and what’s coming</h2>
-        <ol>
-          <li>
-            <span>Done</span>
-            <h3>The case glows with load</h3>
-            <p>Idle is blue and full load is red, for a whole evening.</p>
-          </li>
-          <li>
-            <span>Done</span>
-            <h3>Load rises through the case</h3>
-            <p>Each LED has a position, and load climbs from the bottom of the case to the top.</p>
-          </li>
-          <li>
-            <span>Now</span>
-            <h3>Start with the PC</h3>
-            <p>After a restart and a login, the lights follow the load with no terminal open.</p>
-          </li>
-          <li>
-            <span>Next</span>
-            <h3>Light that follows the screen</h3>
-            <p>The monitor’s colours spread across the lights around it.</p>
-          </li>
-        </ol>
-      </section>
+        <section id="roadmap">
+          <div class="band" aria-hidden="true"></div>
+          <h2>What’s done, and what’s coming</h2>
+          <ol>
+            <li>
+              <span class="done">Done</span>
+              <h3>The case glows with load</h3>
+              <p>Idle is blue and full load is red, for a whole evening.</p>
+            </li>
+            <li>
+              <span class="done">Done</span>
+              <h3>Load rises through the case</h3>
+              <p>Each LED has a position, and load climbs from the bottom of the case to the top.</p>
+            </li>
+            <li>
+              <span class="done">Done</span>
+              <h3>Load sweeps through the case</h3>
+              <p>With one option, load runs along the lowest LEDs, climbs, and runs back along the highest.</p>
+            </li>
+            <li>
+              <span class="now">Now</span>
+              <h3>Start with the PC</h3>
+              <p>After a restart and a login, the lights follow the load with no terminal open.</p>
+            </li>
+            <li>
+              <span class="next">Next</span>
+              <h3>Light that follows the screen</h3>
+              <p>The monitor’s colours spread across the lights around it.</p>
+            </li>
+            <li>
+              <span class="next">Next</span>
+              <h3>Find the way of working that suits this project</h3>
+              <p>Compare ways of working with agents on the same work, instead of guessing.</p>
+            </li>
+            <li>
+              <span class="next">Next</span>
+              <h3>This roadmap, kept up to date here</h3>
+              <p>A timeline shows every item, and work that’s under way moves to now.</p>
+            </li>
+            <li>
+              <span class="next">Next</span>
+              <h3>Two weeks of daily use</h3>
+              <p>Then decide whether to build on it or to stop.</p>
+            </li>
+          </ol>
+        </section>
+      </div>
     </main>
     <footer>
       <div class="band" aria-hidden="true"></div>

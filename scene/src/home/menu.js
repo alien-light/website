@@ -3,6 +3,7 @@
 // An item appears as glyphs and turns into words. Left alone it turns back and fades, unless movement is paused.
 import { almond } from "./almond.js";
 import { clamp, heatColour } from "./colour.js";
+import { undoable } from "./escape.js";
 import { glyphFor } from "./glyphs.js";
 import { ease, motion } from "./motion.js";
 
@@ -54,6 +55,7 @@ export const createMenu = (hero, wake) => {
     pointer = null,
     open = false,
     held = false,
+    beside = false, // a panel is open beside the alien
     rest = 0;
   let turn = 1,
     goal = 1,
@@ -66,7 +68,6 @@ export const createMenu = (hero, wake) => {
   const bring = (item) => {
     goal = Math.round(turn + wrap(item.index - turn));
   };
-  const ringRadius = () => Math.min(stage.width * 0.44, stage.radius * 1.15);
   const over = (item) =>
     Math.abs(pointer.x - item.x) <= (item.width * item.scale) / 2 && Math.abs(pointer.y - item.y) <= TALL * item.scale;
   const distance = (item) =>
@@ -74,39 +75,43 @@ export const createMenu = (hero, wake) => {
       Math.max(0, Math.abs(pointer.x - item.x) - (item.width * item.scale) / 2),
       Math.max(0, Math.abs(pointer.y - item.y) - TALL * item.scale),
     );
-  const fromHead = () => {
-    const x = pointer.x - stage.x,
-      y = pointer.y - stage.y,
+  const fromHead = (point) => {
+    const x = point.x - stage.x,
+      y = point.y - stage.y,
       k = Math.hypot(x / 0.93, y) / stage.radius;
     return k <= 1 ? 0 : Math.hypot(x, y) * (1 - 1 / k);
   };
 
   // Where an item goes, and its slant: one way on the left, the other on the right, and level in the middle
-  const list = ({ index }) => ({
-    x: stage.width / 2,
-    y: stage.height / 2 + (index - (count - 1) / 2) * Math.min(56, (stage.height - 130) / count),
-    scale: 1,
-    opacity: 1,
-    words: true,
-    lean: 0,
-  });
+  const list = ({ index }) => {
+    const columns = stage.height < 480 ? 2 : 1, // a phone on its side
+      rows = count / columns;
+    return {
+      x: stage.width / 2 + (Math.floor(index / rows) - (columns - 1) / 2) * 190,
+      y: stage.height / 2 + ((index % rows) - (rows - 1) / 2) * 56,
+      scale: 1,
+      opacity: 1,
+      words: true,
+      lean: 0,
+    };
+  };
 
   const ring = ({ index, width }, time) => {
     const a = wrap(index - turn) * angle,
       depth = Math.cos(a),
       scale = 0.72 + 0.28 * Math.max(0, depth),
-      room = Math.max(0, stage.width / 2 - 6 - (width * scale) / 2);
+      room = Math.max(0, stage.room / 2 - 6 - (width * scale) / 2);
     return {
-      x: stage.width / 2 + clamp(Math.sin(a) * ringRadius(), -room, room),
+      x: stage.x + clamp(Math.sin(a) * stage.ring, -room, room),
       y:
         stage.y +
         stage.radius +
-        30 -
+        stage.drop -
         Math.max(90, stage.radius * 0.42) * (1 - depth) +
         Math.sin(time * 1.1 + index * 1.7) * 2.5,
       scale,
       opacity: clamp((depth - 0.1) / 0.35) * veil,
-      words: depth > 0.9 && veil > 0.6 && rest < WORDS + 2,
+      words: (depth > 0.9 || beside) && veil > 0.6 && rest < WORDS + 2,
       lean: -clamp(Math.sin(a) * 1.16, -1, 1),
     };
   };
@@ -118,7 +123,7 @@ export const createMenu = (hero, wake) => {
         yaw * stage.radius * 0.03 +
         Math.sin(time * 0.7 + index * 2.1) * 3,
       width / 2 + 10,
-      stage.width - width / 2 - 10,
+      stage.room - width / 2 - 10,
     ),
     y: stage.y + (level + lift * 0.04) * stage.radius + Math.sin(time * 0.9 + index * 1.7) * 5,
     scale: 1,
@@ -155,7 +160,7 @@ export const createMenu = (hero, wake) => {
         cooling -= dt;
         motion.awake = true;
       }
-      const still = moving && !swipe && !pointer?.touch && !open && !focused && !hovered && turn === goal;
+      const still = moving && !beside && !swipe && !pointer?.touch && !open && !focused && !hovered && turn === goal;
       rest = still ? rest + dt : 0;
       const gone = rest > WORDS + 2 + FAREWELL;
       veil = ease(veil, gone ? 0 : 1, gone ? 5 : 7, dt);
@@ -168,7 +173,7 @@ export const createMenu = (hero, wake) => {
       if (rest > WORDS + FAREWELL) held = false;
     }
     for (const item of items) {
-      const kept = open || focused || item === hovered;
+      const kept = open || beside || focused || item === hovered;
       if (!phone) {
         const wanted = kept
           ? 1
@@ -177,7 +182,7 @@ export const createMenu = (hero, wake) => {
             : held
               ? 1
               : pointer
-                ? Math.max(near(fromHead(), 150, 50), item.x ? near(distance(item), 110, 30) : 0)
+                ? Math.max(near(fromHead(pointer), 150, 50), item.x ? near(distance(item), 110, 30) : 0)
                 : 0;
         item.shown = ease(item.shown, wanted, wanted > item.shown ? 11 : 3.5, dt);
       }
@@ -234,7 +239,13 @@ export const createMenu = (hero, wake) => {
     opener.setAttribute("aria-expanded", open);
     opener.querySelector("span").textContent = open ? "Close" : "Menu";
     hero.classList.toggle("listing", open);
+    undoable(shut, open);
     wake();
+  };
+
+  const shut = () => {
+    setOpen(false);
+    opener.focus();
   };
 
   const locate = (e) => {
@@ -243,12 +254,6 @@ export const createMenu = (hero, wake) => {
   };
 
   opener.addEventListener("click", () => setOpen(!open));
-  addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && open) {
-      setOpen(false);
-      opener.focus();
-    }
-  });
   hero.addEventListener("focusin", (e) => {
     rest = 0;
     const item = items.find(({ el }) => el === e.target);
@@ -270,7 +275,7 @@ export const createMenu = (hero, wake) => {
     if (e.pointerType === "touch") {
       pointer = locate(e);
       // There is no cursor to bring near, so a tap on the alien shows the menu, and a tap beside it hides it
-      if (!stage.phone && !control) held = !held && fromHead() < stage.radius * 0.1;
+      if (!stage.phone && !control && !beside) held = !held && fromHead(pointer) < stage.radius * 0.1;
     }
     if (stage.phone && !open && !e.button && !hero.querySelector(".tools").contains(control))
       swipe = { id: e.pointerId, start: e.clientX, from: turn, x: e.clientX, time: e.timeStamp, speed: 0, spin: 0 };
@@ -293,8 +298,8 @@ export const createMenu = (hero, wake) => {
         x: e.clientX,
         time: e.timeStamp,
       });
-    swipe.spin = clamp(moved / ringRadius(), -1.1, 1.1);
-    turn = swipe.from - moved / ringRadius() / angle;
+    swipe.spin = clamp(moved / stage.ring, -1.1, 1.1);
+    turn = swipe.from - moved / stage.ring / angle;
   });
   const release = (e) => {
     if (pointer?.touch) pointer = null;
@@ -303,7 +308,7 @@ export const createMenu = (hero, wake) => {
         // A flick carries on. A short swipe still moves one item along.
         const speed = e.timeStamp - swipe.time > 90 ? 0 : swipe.speed,
           moved = turn - swipe.from;
-        goal = Math.round(turn + clamp((-speed * 160) / ringRadius() / angle, -1.4, 1.4));
+        goal = Math.round(turn + clamp((-speed * 160) / stage.ring / angle, -1.4, 1.4));
         if (goal === Math.round(swipe.from) && Math.abs(moved) > 0.22) goal += Math.sign(moved);
         cooling = 0.8;
       }
@@ -344,6 +349,17 @@ export const createMenu = (hero, wake) => {
     get swipe() {
       return swiped && swipe;
     },
+    // Words stay on show beside an open panel, with its item at the front of the ring
+    attend(link) {
+      beside = !!link;
+      held = false;
+      rest = 0;
+      const item = items.find(({ el }) => el === link);
+      if (item) bring(item);
+      wake();
+    },
+    // A click on the alien itself, not on an item and not at the end of a swipe
+    onAlien: (e) => !open && !swiped && !e.target.closest("a, button") && fromHead(locate(e)) === 0,
     resize(next) {
       stage = next;
       for (const item of items) item.width = item.el.offsetWidth;
