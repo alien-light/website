@@ -147,7 +147,14 @@
         width: 100%;
         height: 100%;
         opacity: 0;
-        mask-image: linear-gradient(#000 86%, transparent);
+      }
+      /* The bottom fades out. A mask on the canvas would do it too, but costs another copy of the whole screen. */
+      .hero::after {
+        content: "";
+        position: absolute;
+        inset: 86% 0 0;
+        background: linear-gradient(transparent, var(--paper));
+        pointer-events: none;
       }
       .drawn canvas {
         opacity: 1;
@@ -203,6 +210,7 @@
       #menu {
         position: absolute;
         inset: 0;
+        z-index: 1;
         overflow: hidden;
         pointer-events: none;
       }
@@ -367,8 +375,7 @@
       }
 
       /* What the menu opens, here down a plain page */
-      #panel > section,
-      footer {
+      #panel > section {
         max-width: 816px;
         margin-inline: auto;
         padding: clamp(72px, 11vw, 136px) 24px 0;
@@ -471,17 +478,43 @@
       ol p {
         grid-column: 2;
       }
-      footer {
+      #panel > :last-child {
         padding-bottom: 56px;
-        font-size: 13px;
-        line-height: 1.8;
       }
-      footer strong {
-        display: block;
+      /* Work in progress, with an eye that's half lit */
+      .wip {
         margin-bottom: 12px;
-        color: var(--ink);
-        font-size: 15px;
-        font-weight: 350;
+        color: #ff9aa8;
+        font-size: 13px;
+      }
+      section > h3 {
+        margin: 34px 0 10px;
+      }
+      section > ul li {
+        padding-left: 22px;
+        text-indent: -22px;
+      }
+      section > ul li::before {
+        content: "";
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        margin-right: 14px;
+        border-radius: 92% 8%;
+        background: #6c74c4;
+      }
+      section > ul + p,
+      section > :is(pre, dl, img) + p {
+        margin-top: 26px;
+      }
+      section > img {
+        display: block;
+        width: auto;
+        max-width: 100%;
+        height: auto;
+        max-height: 56svh;
+        margin: 26px auto 0;
+        border-radius: 48px 8px;
       }
 
       /* The single view, once scene.js has started. It fills the screen, and a panel opens beside the alien, or below it on a phone.
@@ -492,13 +525,14 @@
           inset: 0;
           height: auto;
         }
-        & :is(.skip, footer) {
+        & .skip {
           display: none;
         }
         & #panel {
           --edge: 34px;
           position: fixed;
-          inset: var(--top) var(--edge) var(--edge) var(--left);
+          inset: var(--top) var(--edge) var(--edge) calc(var(--left) / var(--zoom));
+          zoom: var(--zoom); /* larger on a very large screen */
           height: fit-content;
           max-height: calc(100% - var(--top) - var(--edge));
           max-width: 600px;
@@ -671,9 +705,9 @@
             <li><a href="#docs">Docs</a></li>
             <li><button id="demo" type="button" aria-pressed="false">Demo</button></li>
             <li><a href="#run">Run it</a></li>
-            <li><a href="/voxel-case">Voxel case</a></li>
+            <li><a href="#voxel-case">Voxel case</a></li>
             <li><a href="#roadmap">Roadmap</a></li>
-            <li><a href="https://github.com/alien-light/alien-light">Source</a></li>
+            <li><a href="#source">Source</a></li>
           </ul>
         </nav>
         <svg class="unseen" aria-hidden="true">
@@ -690,6 +724,7 @@
       <div id="panel">
         <section id="docs">
           <div class="band" aria-hidden="true"></div>
+          <p class="wip">Work in progress</p>
           <h2>It reads the load and answers in light</h2>
           <p>
             One engine works out the colour at each point of a 3D scene, and sends it to the lights through
@@ -699,14 +734,30 @@
             The first light source is how hard the PC is working. The next is the monitor’s picture. Colours fade, and
             never flash.
           </p>
-          <pre><span>$</span> alien-light load
-<span>CPU: 12% / GPU: 50% / Memory: 39% / Colour: #a020ff</span></pre>
+          <h3>Guides we plan to write</h3>
+          <ul>
+            <li>Set up OpenRGB and see your first colours.</li>
+            <li>Write a layout, which says where your LEDs are.</li>
+            <li>Start Alien Light with the PC.</li>
+          </ul>
+          <p>Until then, the README covers everything it does today.</p>
+          <a class="action" href="https://github.com/alien-light/alien-light#readme">Read the README</a>
         </section>
 
         <section id="run">
           <div class="band" aria-hidden="true"></div>
-          <h2>Four commands, in order</h2>
-          <p>Only the last one changes a device.</p>
+          <h2>Build it, then run it</h2>
+          <p>
+            You need <a href="https://openrgb.org">OpenRGB</a> 1.0 or later on the same PC. Start its server: on its SDK
+            Server tab, choose Start Server. You also need Git and <a href="https://rustup.rs">Rust</a>, because there’s
+            no release yet.
+          </p>
+          <pre tabindex="0" aria-label="Commands to build it">
+git clone https://github.com/alien-light/alien-light.git
+cd alien-light
+cargo install --locked --path crates/alien-light</pre
+          >
+          <p>Then run these in order. Only a <code>run</code> without <code>--dry-run</code> changes a device.</p>
           <dl>
             <div>
               <dt><code>alien-light devices</code></dt>
@@ -718,18 +769,57 @@
             </div>
             <div>
               <dt><code>alien-light run --dry-run</code></dt>
-              <dd>Prints each colour it would send.</dd>
+              <dd>Prints each colour it would send, until you press Ctrl+C.</dd>
             </div>
             <div>
               <dt><code>alien-light run --device 'Example Fan Hub'</code></dt>
-              <dd>Makes a device follow the load, until you press Ctrl+C.</dd>
+              <dd>Makes a device follow the load. Write its name exactly as it’s listed.</dd>
+            </div>
+            <div>
+              <dt><code>alien-light check pc-layout.toml</code></dt>
+              <dd>Says what’s wrong with a layout, which is a file that says where your LEDs are.</dd>
+            </div>
+            <div>
+              <dt><code>alien-light run --layout pc-layout.toml --dry-run</code></dt>
+              <dd>Prints the colours as the load climbs from the lowest LEDs to the highest.</dd>
+            </div>
+            <div>
+              <dt><code>alien-light run --layout pc-layout.toml</code></dt>
+              <dd>Sends those colours to the devices in the layout.</dd>
+            </div>
+            <div>
+              <dt><code>alien-light run --layout pc-layout.toml --sweep x</code></dt>
+              <dd>Runs the load along the lowest LEDs, up, and back along the highest ones.</dd>
             </div>
           </dl>
+          <p>This is what <code>alien-light load</code> prints:</p>
+          <pre>
+CPU:     12%
+GPU:     50%
+Memory:  39%
+Colour:  #a020ff</pre
+          >
           <p>
-            It needs OpenRGB 1.0 or later running on the same PC, and Rust to build it. There’s no release yet. It’s been
-            tried on Linux with real devices, but not on Windows.
+            Press Ctrl+C to stop, and the lights turn blue. It’s been tried on Linux with real devices, but not on
+            Windows.
           </p>
-          <a class="action" href="https://github.com/alien-light/alien-light#run-it">Build it from source</a>
+          <a class="action" href="https://github.com/alien-light/alien-light#run-it">Read every option</a>
+        </section>
+
+        <section id="voxel-case">
+          <div class="band" aria-hidden="true"></div>
+          <p class="wip">Work in progress</p>
+          <h2>A case made of light</h2>
+          <p>A see-through case of 3,420 small lights, which show a wave, a ghost PC or an abduction.</p>
+          <img
+            src="/voxel-case-still.webp"
+            width="930"
+            height="1200"
+            loading="lazy"
+            alt="A see-through case of small lights, with a wave lit across it, blue in its troughs and red on its crests"
+          />
+          <p>The plan is to have it turning right here. For now, it has its own page.</p>
+          <a class="action" href="/voxel-case">See it in 3D</a>
         </section>
 
         <section id="roadmap">
@@ -761,33 +851,25 @@
               <h3>Light that follows the screen</h3>
               <p>The monitor’s colours spread across the lights around it.</p>
             </li>
-            <li>
-              <span class="next">Next</span>
-              <h3>Find the way of working that suits this project</h3>
-              <p>Compare ways of working with agents on the same work, instead of guessing.</p>
-            </li>
-            <li>
-              <span class="next">Next</span>
-              <h3>This roadmap, kept up to date here</h3>
-              <p>A timeline shows every item, and work that’s under way moves to now.</p>
-            </li>
-            <li>
-              <span class="next">Next</span>
-              <h3>Two weeks of daily use</h3>
-              <p>Then decide whether to build on it or to stop.</p>
-            </li>
           </ol>
+        </section>
+
+        <section id="source">
+          <div class="band" aria-hidden="true"></div>
+          <h2>Alien is beautiful, and open source</h2>
+          <p>
+            The code is on GitHub, and so is <a href="https://github.com/alien-light/website">this site’s</a>. Both are
+            under the GPL-3.0-or-later licence, so you can use, change and share them under the same terms.
+          </p>
+          <a class="action" href="https://github.com/alien-light/alien-light">See the code</a>
+          <h3>Thank you</h3>
+          <p>
+            To the developers of <a href="https://openrgb.org">OpenRGB</a>, and everyone who has contributed to it. Built
+            with the help of <a href="https://awesome-humans.net">Awesome Humans</a> and an
+            <a href="https://heelr.dev">Australian Cattle Dog</a>.
+          </p>
         </section>
       </div>
     </main>
-    <footer>
-      <div class="band" aria-hidden="true"></div>
-      <strong>Alien is beautiful.</strong>
-      <p>
-        Thank you to the developers of <a href="https://openrgb.org">OpenRGB</a>. Built with the help of
-        <a href="https://awesome-humans.net">Awesome Humans</a> and an
-        <a href="https://heelr.dev">Australian Cattle Dog</a>. GPL-3.0-or-later.
-      </p>
-    </footer>
   </body>
 </html>

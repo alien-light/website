@@ -55,13 +55,15 @@ const place = (width, height, open) => {
   if (open && upright) {
     const radius = clamp(height * 0.1, 50, 90),
       y = radius + 42;
-    return { room: width, x: width / 2, y, radius, ring: width * 0.44, drop: 20, left: 10, top: y + radius + 50 };
+    return { room: width, x: width / 2, y, radius, ring: width * 0.44, drop: 20, left: 10, top: y + radius + 50, zoom: 1 };
   }
-  // On a very wide screen the head and the panel stay together in the middle
-  const panel = Math.min(600, width * 0.42) + 34,
-    room = !open ? width : phone ? width * 0.42 : Math.min(width - panel, height * 1.4),
+  // A very large screen gets a larger panel, and the head, its menu and the panel stay together in the middle
+  const zoom = phone ? 1 : clamp(Math.min(width / 1920, height / 1080), 1, 1.6),
+    panel = Math.min(600 * zoom, width * 0.42) + 34 * zoom,
+    free = !open ? width : phone ? width * 0.42 : width - panel,
+    radius = phone ? Math.min(free * 0.46, (height - 150) / 2) : Math.min(height * 0.42, free * 0.3),
+    room = open && !phone ? Math.min(free, radius * 1.92 + 520) : free,
     start = open && !phone ? (width - panel - room) / 2 : 0;
-  const radius = phone ? Math.min(room * 0.46, (height - 150) / 2) : Math.min(height * 0.42, room * 0.3);
   return {
     room,
     x: start + room / 2,
@@ -71,6 +73,7 @@ const place = (width, height, open) => {
     drop: 30,
     left: start + room,
     top: phone ? 66 : 76,
+    zoom,
   };
 };
 const settle = () => {
@@ -84,6 +87,7 @@ const settle = () => {
     top: aside.top,
   }))
     main.style.setProperty(`--${name}`, `${value.toFixed(1)}px`);
+  main.style.setProperty("--zoom", aside.zoom);
 };
 const resize = () => {
   const { width, height } = hero.getBoundingClientRect(),
