@@ -47,7 +47,12 @@ fillBands();
 const menu = createMenu(hero, wake),
   blink = createBlink(scene),
   demo = createDemo(hero.querySelector("#demo"), hero.querySelector("#status"), wake),
-  showcase = createCase(document.querySelector("#voxel-case"), hero.querySelector("#status"), () => setMoving(!moving)),
+  showcase = createCase(
+    document.querySelector("#voxel-case"),
+    hero.querySelector("#status"),
+    () => setMoving(!moving),
+    wake,
+  ),
   panels = createPanels((link) => {
     menu.attend(link);
     showcase.show(link?.hash === "#voxel-case");

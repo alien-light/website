@@ -1,6 +1,6 @@
 // The voxel case in its panel. Its script loads when the panel first opens, and closing the panel frees its graphics memory.
 // Until the first frame is drawn, and if anything fails, the panel shows the picture.
-export const createCase = (section, status, toggle) => {
+export const createCase = (section, status, toggle, wake) => {
   const message = section.querySelector(".message"),
     words = message.textContent;
   let closing = null, // ends the case that's open or loading
@@ -25,6 +25,7 @@ export const createCase = (section, status, toggle) => {
       console.warn("The voxel case could not be drawn.", error);
       ending.abort(); // frees whatever it had made
       message.textContent = status.textContent = problem;
+      wake(); // there is no case to hold the alien still for
     }
     section.classList.remove("loading");
   };
@@ -40,8 +41,9 @@ export const createCase = (section, status, toggle) => {
       moving = value;
       mounted?.setMoving(value);
     },
+    // Whether the case is open or loading, and hasn't failed
     get open() {
-      return !!closing;
+      return !!closing && !closing.signal.aborted;
     },
   };
 };
