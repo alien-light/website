@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <title>Alien Light</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Alien Light makes a PC's lighting follow what the PC is doing." />
+    <meta name="description" content="Alien Light controls a PC's lights, with colours that show what the PC is doing." />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="/martian-mono.woff2" as="font" type="font/woff2" crossorigin />
     <style>
@@ -797,7 +797,7 @@
         <section id="docs">
           <div class="band" aria-hidden="true"></div>
           <p class="wip">Work in progress</p>
-          <h2>It reads the load and answers in light</h2>
+          <h2>It works out the colours and controls the lights</h2>
           <p>
             One engine works out the colour at each point of a 3D scene, and sends it to the lights through
             <a href="https://openrgb.org">OpenRGB</a>.
@@ -844,7 +844,7 @@ cargo install --locked --path crates/alien-light</pre>
             </div>
             <div>
               <dt><code>alien-light run --device 'Example Fan Hub'</code></dt>
-              <dd>Makes a device follow the load. Write its name exactly as it’s listed.</dd>
+              <dd>Controls a device. Write its name exactly as it’s listed.</dd>
             </div>
             <div>
               <dt><code>alien-light check pc-layout.toml</code></dt>
@@ -928,11 +928,11 @@ Colour:  #a020ff</pre>
             <li>
               <span class="now">Now</span>
               <h3>Start with the PC</h3>
-              <p>After a restart and a login, the lights follow the load with no terminal open.</p>
+              <p>After a restart and a login, Alien Light controls the lights with no terminal open.</p>
             </li>
             <li>
               <span class="next">Next</span>
-              <h3>Light that follows the screen</h3>
+              <h3>Light from the screen</h3>
               <p>The monitor’s colours spread across the lights around it.</p>
             </li>
           </ol>
