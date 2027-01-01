@@ -1,4 +1,4 @@
-// Bundles each page's script in src/, three.js and the files it uses from models/ into public/.
+// Bundles each page's script in src/, with the code, shaders and models it uses, into public/.
 import { stat } from "node:fs/promises";
 import { build } from "esbuild";
 
@@ -11,6 +11,6 @@ await build({
   format: "esm",
   target: "es2022",
   legalComments: "inline", // keeps three.js's licence notice
-  loader: { ".glb": "binary", ".hdr": "binary" },
+  loader: { ".bin": "binary", ".glb": "binary", ".glsl": "text", ".webp": "binary" },
 });
 for (const name of names) console.log(`public/${name}, ${((await stat(`../public/${name}`)).size / 1e6).toFixed(1)} MB`);
