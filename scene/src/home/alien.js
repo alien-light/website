@@ -75,7 +75,8 @@ const compile = (gl, vertex, fragment) => {
 };
 
 // Gives nothing back where there is no graphics card, unless told to draw `anyway`, however slowly
-export const createAlien = async (canvas, anyway) => {
+// Calls `changed` when the graphics card is lost, and again once it's back
+export const createAlien = async (canvas, changed, anyway) => {
   const gl = canvas.getContext("webgl", {
     alpha: false,
     antialias: true,
@@ -89,7 +90,8 @@ export const createAlien = async (canvas, anyway) => {
     buffers,
     density = 1,
     size,
-    place;
+    place,
+    ready = false;
 
   const buffer = (data, target = gl.ARRAY_BUFFER) => {
     const made = gl.createBuffer();
@@ -125,6 +127,7 @@ export const createAlien = async (canvas, anyway) => {
     gl.enable(gl.CULL_FACE);
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
     if (size) resize(size, place, density);
+    ready = true;
   };
 
   const resize = (newSize, newPlace, newDensity) => {
@@ -148,8 +151,9 @@ export const createAlien = async (canvas, anyway) => {
       gl.uniform1f(at[name], value);
   };
 
+  // Says whether it drew, so the picture is hidden only behind a drawn scene
   const draw = (state) => {
-    if (gl.isContextLost()) return;
+    if (!ready || gl.isContextLost()) return false;
     gl.disable(gl.DEPTH_TEST);
     use(field, state);
     gl.uniform3fv(
@@ -200,10 +204,18 @@ export const createAlien = async (canvas, anyway) => {
     gl.disable(gl.BLEND);
     gl.disable(gl.STENCIL_TEST);
     gl.depthMask(true);
+    return true;
   };
 
-  canvas.addEventListener("webglcontextlost", (e) => e.preventDefault());
-  canvas.addEventListener("webglcontextrestored", start);
+  canvas.addEventListener("webglcontextlost", (e) => {
+    e.preventDefault(); // so the browser may give it back
+    ready = false;
+    changed();
+  });
+  canvas.addEventListener("webglcontextrestored", () => {
+    start();
+    changed();
+  });
   start();
   return { resize, draw };
 };

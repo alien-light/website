@@ -89,7 +89,7 @@ const tick = (now) => {
     scene.lift = ease(scene.lift, looking ? (pointer.y / stage.height - 0.45) * 0.5 : 0, 1.6, dt);
     if (!running) blink.step(dt);
   }
-  alien?.draw(scene);
+  hero.classList.toggle("drawn", !!alien?.draw(scene));
 
   // A slow device draws fewer pixels
   pace += (dt * 1000 - pace) * 0.03;
@@ -125,17 +125,16 @@ new IntersectionObserver(([entry]) => {
   if (visible) wake();
 }).observe(hero);
 document.fonts?.ready.then(resize);
-// The page shows a picture of the alien first, and the live one fades in over it.
+// The page shows a picture of the alien first, and the live one fades in over it. The picture returns if the graphics card is lost.
 // Where there is no graphics card the picture stays and nothing moves, until someone presses Play.
 const start = async (anyway) => {
   try {
-    alien = await createAlien(canvas, anyway);
+    alien = await createAlien(canvas, wake, anyway);
   } catch (error) {
     console.warn("The alien could not be drawn.", error);
   }
   if (!alien) return setMoving(false);
   pace = 16;
   resize();
-  hero.classList.add("drawn");
 };
 requestAnimationFrame(() => setTimeout(start));
