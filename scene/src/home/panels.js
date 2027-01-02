@@ -6,14 +6,20 @@ export const createPanels = (tools, changed) => {
   const frame = document.querySelector("#panel"),
     sections = [...frame.querySelectorAll("section")],
     links = [...document.querySelectorAll('#menu a[href^="#"]')];
-  let open = null,
+  let open, // null once the alien has been shown, and nothing before that
+    depth = 0, // how many entries back in the history the alien is, or 0 if it isn't there
     pointed = false; // the page was opened with a mouse or a finger
   const linkTo = (section) => links.find(({ hash }) => hash === `#${section?.id}`);
 
-  const show = () => {
+  const turnTo = (section) => {
     const last = open;
-    open = sections.find(({ id }) => `#${id}` === location.hash) ?? null;
-    if (open === last) return;
+    open = section;
+    if (open === (last ?? null)) return;
+    if (open) {
+      // A new entry has no state yet. A page from the alien is one step from it, and each page after that is one more.
+      if (!history.state) history.replaceState({ depth: last ? depth && depth + 1 : +(last === null) }, "");
+      depth = history.state.depth;
+    }
     for (const link of links) link.toggleAttribute("aria-current", link === linkTo(open));
     linkTo(open)?.setAttribute("aria-current", "true");
     // A page that's closing keeps its words while it fades
@@ -32,9 +38,15 @@ export const createPanels = (tools, changed) => {
       pointed = false;
     }
   };
+  const show = () => turnTo(sections.find(({ id }) => `#${id}` === location.hash) ?? null);
+  // Goes back to the alien, so that Back doesn't open the page again. A page loaded at its own address has no alien to go
+  // back to, and gets a new entry. The page closes at once, because the browser takes a moment to go back.
   const close = () => {
-    history.pushState(null, "", location.pathname + location.search);
-    show();
+    if (!open) return;
+    const steps = history.state?.depth;
+    turnTo(null);
+    if (steps && steps < history.length) history.go(-steps);
+    else history.pushState(null, "", location.pathname + location.search);
   };
 
   const closer = document.createElement("button");
