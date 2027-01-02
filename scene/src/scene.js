@@ -44,7 +44,7 @@ let alien = null,
 const wake = () => {
   frame ||= requestAnimationFrame(tick);
 };
-const menu = createMenu(hero, wake),
+const menu = createMenu(hero, wake, () => panels.close()),
   blink = createBlink(scene),
   demo = createDemo(demoButton, hero.querySelector("#status"), wake),
   showcase = createCase(document.querySelector("#voxel-case"), hero.querySelector("#status"), () => setMoving(!moving)),
@@ -54,12 +54,6 @@ const menu = createMenu(hero, wake),
     showcase.show(link?.hash === "#voxel-case");
     main.classList.toggle("paged", !!link);
   });
-// The demo shows on the alien, so starting it closes a page
-demoButton.addEventListener("click", () => {
-  if (!demo.running || !panels.open) return;
-  panels.close();
-  demoButton.focus({ preventScroll: true }); // closing a page moves the focus to its own item
-});
 
 // Where the head sits. On a phone it leaves room for the ring under its chin.
 const place = (width, height) => {

@@ -31,7 +31,7 @@ const spell = (el, row) => {
   el.innerHTML = `<span aria-hidden="true">${[...name].map((letter, i) => `<i style="--i:${i}"><b>${letter === " " ? "&nbsp;" : letter}</b>${letter === " " ? "" : `<svg viewBox="0 0 10 14"><path d="${glyphFor(row * 13 + i)}"/></svg>`}</i>`).join("")}</span><svg class="mark" aria-hidden="true"><path/><path/></svg><span class="glow" aria-hidden="true"><span class="body"></span></span><svg class="rim" aria-hidden="true"><path/></svg>`;
 };
 
-export const createMenu = (hero, wake) => {
+export const createMenu = (hero, wake, leave) => {
   const nav = hero.querySelector("#menu"),
     opener = hero.querySelector("#open");
   const items = [...nav.querySelectorAll("a, button")].map((el, index) => {
@@ -173,7 +173,7 @@ export const createMenu = (hero, wake) => {
       rest = moving && !paged ? rest + dt : 0;
       if (rest > WORDS + FAREWELL) held = false;
     }
-    shade = ease(shade, +(!paged || open), 9, dt);
+    shade = ease(shade, +!paged, 9, dt);
     for (const item of items) {
       const kept = open || focused || item === hovered;
       if (!phone) {
@@ -188,8 +188,7 @@ export const createMenu = (hero, wake) => {
                 : 0;
         item.shown = ease(item.shown, wanted, wanted > item.shown ? 11 : 3.5, dt);
       }
-      const spot =
-        open && (phone || paged) ? list(item) : phone ? ring(item, time) : float(item, time, yaw, lift, kept);
+      const spot = open && phone ? list(item) : phone ? ring(item, time) : float(item, time, yaw, lift, kept);
       spot.opacity *= shade;
       paint(item, spot, !!hovered && !pointer.touch && item === hovered);
     }
@@ -234,14 +233,15 @@ export const createMenu = (hero, wake) => {
     });
 
   const setOpen = (value) => {
-    if (open && !value && paged) shade = 0; // the list goes at once, and the page is back
     open = value;
     held = false;
     rest = 0;
-    opener.setAttribute("aria-expanded", open);
+    // On a page the button opens no list
+    for (const [name, now] of Object.entries({ "aria-controls": nav.id, "aria-expanded": open }))
+      paged ? opener.removeAttribute(name) : opener.setAttribute(name, now);
     opener.querySelector("span").textContent = open ? "Close" : "Menu";
     hero.classList.toggle("listing", open);
-    nav.inert = paged && !open;
+    nav.inert = paged;
     undoable(shut, open);
     wake();
   };
@@ -256,7 +256,12 @@ export const createMenu = (hero, wake) => {
     return { x: e.clientX - box.left, y: e.clientY - box.top, touch: e.pointerType === "touch" };
   };
 
-  opener.addEventListener("click", () => setOpen(!open));
+  // On a page, Menu goes back to the alien with its items around it
+  opener.addEventListener("click", () => {
+    if (!paged) return setOpen(!open);
+    leave();
+    held = true;
+  });
   hero.addEventListener("focusin", (e) => {
     rest = 0;
     const item = items.find(({ el }) => el === e.target);
@@ -274,7 +279,7 @@ export const createMenu = (hero, wake) => {
   hero.addEventListener("pointerdown", (e) => {
     rest = 0;
     swiped = false;
-    if (paged && !open) return; // a press beside a page is for the page
+    if (paged) return; // a press beside a page is for the page
     const control = e.target.closest("a, button");
     if (e.pointerType === "touch") {
       pointer = locate(e);
@@ -329,7 +334,7 @@ export const createMenu = (hero, wake) => {
     "click",
     (e) => {
       const item = items.find(({ el }) => el.contains(e.target));
-      if (!item || !(stage.phone || paged)) return;
+      if (!item || !stage.phone) return;
       if (open) setOpen(false);
       else if (e.detail && e.pointerType !== "" && (swiped || item !== front())) {
         e.preventDefault();
@@ -354,7 +359,7 @@ export const createMenu = (hero, wake) => {
     get swipe() {
       return swiped && swipe;
     },
-    // Behind a page the menu is hidden until it's opened as a list. The page's item waits at the front of the ring.
+    // Behind a page the menu is hidden. The page's item waits at the front of the ring.
     attend(link) {
       paged = !!link;
       setOpen(false);

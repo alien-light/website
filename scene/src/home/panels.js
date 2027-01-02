@@ -64,21 +64,12 @@ export const createPanels = (hero, changed) => {
   let outside = false;
   const isOutside = ({ target, clientX, clientY }) =>
     !!open &&
-    [target, document.elementFromPoint(clientX, clientY)].every(
-      (el) => hero.contains(el) && !el.closest("a, button, .listing"),
-    );
+    [target, document.elementFromPoint(clientX, clientY)].every((el) => hero.contains(el) && !el.closest("a, button"));
   addEventListener("pointerdown", (e) => (outside = isOutside(e)));
   addEventListener("click", (e) => outside && isOutside(e) && close());
 
   addEventListener("hashchange", show);
-  // Choosing the open item again goes back into its page. Following the link would take the focus off it.
-  for (const link of links)
-    link.addEventListener("click", (e) => {
-      pointed = !!e.pointerType; // a key gives none
-      if (link !== linkTo(open)) return;
-      e.preventDefault();
-      frame.focus({ preventScroll: true });
-    });
+  for (const link of links) link.addEventListener("click", (e) => (pointed = !!e.pointerType)); // a key gives none
 
   return {
     show,

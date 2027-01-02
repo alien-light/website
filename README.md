@@ -1,6 +1,6 @@
 # alien-light.com
 
-The website of Alien Light. It's two pages. The home page is the chrome alien head covered in glyphs, with the menu floating around it, drawn with WebGL. Choosing an item opens its page in a box over the glyphs, at its own address, such as `/#roadmap`. X, Escape, Back or a click outside the box returns to the alien. Without the script, the same words run down one plain page. The Voxel case page holds a see-through case of 3,420 small lights, drawn with three.js, and `/voxel-case` shows it on its own page. It's built with the help of [Awesome Humans](https://awesome-humans.net) and an [Australian Cattle Dog](https://heelr.dev).
+The website of Alien Light. It's two pages. The home page is the chrome alien head covered in glyphs, with the menu floating around it, drawn with WebGL. Choosing an item opens its page in a box over the glyphs, at its own address, such as `/#roadmap`. X, Menu, Escape, Back or a click outside the box returns to the alien. Without the script, the same words run down one plain page. The Voxel case page holds a see-through case of 3,420 small lights, drawn with three.js, and `/voxel-case` shows it on its own page. It's built with the help of [Awesome Humans](https://awesome-humans.net) and an [Australian Cattle Dog](https://heelr.dev).
 
 A push to `main` deploys `public/` to Cloudflare, and a pull request gets a preview at its own URL. Both need two repository secrets, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and are skipped without them.
 
@@ -17,7 +17,7 @@ It applies `public/_headers`, as the live site does. A plain file server shows t
 The home page's scene starts in `scene/src/scene.js`, and its parts are in `scene/src/home/`:
 
 - `alien.js` and the `.glsl` files draw the field and the head through the same glyphs.
-- `menu.js` is the menu: three items a side on a wide screen, a ring that turns with a swipe on a phone, and a list when opened with Menu on a phone or a page. `almond.js` is the shape of an item.
+- `menu.js` is the menu: three items a side on a wide screen, a ring that turns with a swipe on a phone, and a list when opened with Menu on a phone. `almond.js` is the shape of an item.
 - `panels.js` opens the section of `public/index.html` that the address names. `escape.js` decides what one press of Escape undoes.
 - `case.js` puts the voxel case on its page. It loads `public/voxel-case.js` when the page first opens, and frees the case's graphics memory when it closes.
 - `blink.js` is the blink, `demo.js` is the load that rises and falls, and `glyphs.js` and `colour.js` hold the script and the colours.

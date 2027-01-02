@@ -686,9 +686,6 @@
           opacity: 1;
           visibility: visible;
         }
-        & .paged .listing ~ :is(#panel, .closer) {
-          visibility: hidden; /* the Menu list covers a page until it closes */
-        }
         & .paged .hero :is(#still, canvas) {
           opacity: 0;
           scale: 1.2;
@@ -706,6 +703,10 @@
             transition:
               opacity 0.5s,
               scale 0.5s ease-in;
+            @starting-style {
+              opacity: 0; /* as it comes back from behind a page */
+              scale: 1.2;
+            }
           }
           & ~ :is(#panel, .closer) {
             transition:
