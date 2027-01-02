@@ -417,27 +417,25 @@
         letter-spacing: -0.035em;
       }
       section > p {
-        max-width: 60ch;
+        max-width: 70ch;
       }
       section > p + p {
         margin-top: 1.1em;
       }
       pre {
-        margin-top: 30px;
-        padding: 22px 26px;
+        margin-top: 20px;
+        padding: 14px 20px;
         border-radius: 18px;
         background: #11132b;
         color: var(--ink);
-        white-space: pre;
-        overflow-x: auto; /* a command stays on one line, and scrolls */
-        scrollbar-width: thin;
-        scrollbar-color: #3d437f transparent;
+        font-size: 13px;
+        white-space: pre-wrap; /* a long command wraps, and still copies as one line */
       }
       dl {
-        margin: 34px 0 0;
+        margin: 20px 0 0;
       }
       dl div {
-        padding: 20px 0;
+        padding: 10px 0;
         border-top: 1px solid var(--line);
       }
       dt {
@@ -903,9 +901,9 @@
         </div>
         <nav id="menu" aria-label="Site menu">
           <ul>
-            <li><a href="#docs">Docs</a></li>
+            <li><a href="#about">About</a></li>
             <li><button id="demo" type="button" aria-pressed="false">Demo</button></li>
-            <li><a href="#run">Run it</a></li>
+            <li><a href="#docs">Docs</a></li>
             <li><a href="#voxel-case">Voxel case</a></li>
             <li><a href="#roadmap">Roadmap</a></li>
             <li><a href="#source">Source</a></li>
@@ -923,19 +921,38 @@
       </section>
 
       <div id="panel">
+        <section id="about">
+          <div class="band" aria-hidden="true"></div>
+          <h2>It controls your PC’s lights</h2>
+          <p>
+            Alien Light controls a PC’s lights from what the PC is doing. Today that’s how hard it’s working, from blue
+            when idle to red at full load. With a position for each LED, the load climbs through the case. It’s open
+            source and early, with no release yet.
+          </p>
+          <h3>Install it</h3>
+          <p>
+            For now, you need <a href="https://openrgb.org">OpenRGB</a> 1.0 or later on the same PC. On its SDK Server
+            tab, choose Start Server. Every colour goes through it, so nothing lights up without it. Drivers of our own
+            are planned for later. You also need Git and <a href="https://rustup.rs">Rust</a> 1.101 or later.
+          </p>
+          <pre>cargo install --locked --git https://github.com/alien-light/alien-light alien-light</pre>
+          <dl>
+            <div>
+              <dt><code>alien-light devices</code></dt>
+              <dd>Lists the devices OpenRGB has found.</dd>
+            </div>
+            <div>
+              <dt><code>alien-light run --device 'Example Fan Hub'</code></dt>
+              <dd>Changes that device’s lights. Write its name exactly as listed.</dd>
+            </div>
+          </dl>
+          <a class="action" href="https://github.com/alien-light/alien-light#run-it">Read every option</a>
+        </section>
+
         <section id="docs">
           <div class="band" aria-hidden="true"></div>
           <p class="wip">Work in progress</p>
-          <h2>It works out the colours and controls the lights</h2>
-          <p>
-            One engine works out the colour at each point of a 3D scene, and sends it to the lights through
-            <a href="https://openrgb.org">OpenRGB</a>.
-          </p>
-          <p>
-            The first light source is how hard the PC is working. The next is the monitor’s picture. Colours fade, and
-            never flash.
-          </p>
-          <h3>Guides we plan to write</h3>
+          <h2>Guides we plan to write</h2>
           <ul>
             <li>Set up OpenRGB and see your first colours.</li>
             <li>Write a layout, which says where your LEDs are.</li>
@@ -943,66 +960,6 @@
           </ul>
           <p>Until then, the README covers everything it does today.</p>
           <a class="action" href="https://github.com/alien-light/alien-light#readme">Read the README</a>
-        </section>
-
-        <section id="run">
-          <div class="band" aria-hidden="true"></div>
-          <h2>Build it, then run it</h2>
-          <p>
-            You need <a href="https://openrgb.org">OpenRGB</a> 1.0 or later on the same PC. Start its server: on its SDK
-            Server tab, choose Start Server. You also need Git and <a href="https://rustup.rs">Rust</a>, because there’s
-            no release yet.
-          </p>
-          <pre tabindex="0" role="region" aria-label="Commands to build it">
-git clone https://github.com/alien-light/alien-light.git
-cd alien-light
-cargo install --locked --path crates/alien-light</pre>
-          <p>Then run these in order. Only a <code>run</code> without <code>--dry-run</code> changes a device.</p>
-          <dl>
-            <div>
-              <dt><code>alien-light devices</code></dt>
-              <dd>Lists the devices OpenRGB has found.</dd>
-            </div>
-            <div>
-              <dt><code>alien-light load</code></dt>
-              <dd>Shows how hard the PC is working, and the colour that gives.</dd>
-            </div>
-            <div>
-              <dt><code>alien-light run --dry-run</code></dt>
-              <dd>Prints each colour it would send, until you press Ctrl+C.</dd>
-            </div>
-            <div>
-              <dt><code>alien-light run --device 'Example Fan Hub'</code></dt>
-              <dd>Controls a device. Write its name exactly as it’s listed.</dd>
-            </div>
-            <div>
-              <dt><code>alien-light check pc-layout.toml</code></dt>
-              <dd>Says what’s wrong with a layout, which is a file that says where your LEDs are.</dd>
-            </div>
-            <div>
-              <dt><code>alien-light run --layout pc-layout.toml --dry-run</code></dt>
-              <dd>Prints the colours as the load climbs from the lowest LEDs to the highest.</dd>
-            </div>
-            <div>
-              <dt><code>alien-light run --layout pc-layout.toml</code></dt>
-              <dd>Sends those colours to the devices in the layout.</dd>
-            </div>
-            <div>
-              <dt><code>alien-light run --layout pc-layout.toml --sweep x</code></dt>
-              <dd>Runs the load along the lowest LEDs, up, and back along the highest ones.</dd>
-            </div>
-          </dl>
-          <p>This is what <code>alien-light load</code> prints:</p>
-          <pre>
-CPU:     12%
-GPU:     50%
-Memory:  39%
-Colour:  #a020ff</pre>
-          <p>
-            Press Ctrl+C to stop, and the lights turn blue. It’s been tried on Linux with real devices, but not on
-            Windows.
-          </p>
-          <a class="action" href="https://github.com/alien-light/alien-light#run-it">Read every option</a>
         </section>
 
         <section id="voxel-case">
