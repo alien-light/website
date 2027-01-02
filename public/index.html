@@ -539,6 +539,12 @@
         color: #ff9aa8;
         font-size: 13px;
       }
+      /* Two columns, or one on a phone */
+      .tried {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+        column-gap: 24px;
+      }
       .thanks {
         max-width: none;
         margin-top: 16px;
@@ -970,7 +976,7 @@
             <li><a href="#voxel-case">Voxel case</a></li>
             <li><a href="#docs">Docs</a></li>
             <li><a href="#roadmap">Roadmap</a></li>
-            <li><a href="#source">Source</a></li>
+            <li><a href="#devices">Devices</a></li>
           </ul>
         </nav>
         <svg class="unseen" aria-hidden="true">
@@ -1105,18 +1111,65 @@
           >
         </section>
 
-        <section id="source">
-          <h2>Alien is beautiful, and open source</h2>
+        <section id="devices">
+          <h2>Will it work with my RGB devices?</h2>
           <p>
-            The code is on GitHub, and so is <a href="https://github.com/alien-light/website">this site’s</a>. Both are
-            under the GPL-3.0-or-later licence, so you can use, change and share them under the same terms.
+            It should, if <a href="https://openrgb.org/devices_1.1.html">OpenRGB supports them</a> and can set a colour
+            on each LED. For now, Alien Light reaches them only through OpenRGB. One that takes a single colour for all
+            its LEDs, or only plays its own effects, won’t work.
           </p>
-          <a class="action" href="https://github.com/alien-light/alien-light">See the code</a>
-          <h3>Thank you</h3>
+          <h3>Check yours</h3>
+          <p>Start OpenRGB’s server, then run these.</p>
+          <dl>
+            <div>
+              <dt><code>alien-light devices</code></dt>
+              <dd>
+                Lists your devices by their exact names, and changes nothing. If one has no LEDs, set how many it has in
+                OpenRGB.
+              </dd>
+            </div>
+            <div>
+              <dt><code>alien-light run --device 'Example Fan Hub' --simulate-load rise</code></dt>
+              <dd>
+                Changes that device’s lights, from blue to red and back. Ctrl+C stops it, and leaves them blue and not
+                as they were.
+              </dd>
+            </div>
+          </dl>
+          <h3>Tried so far</h3>
+          <p>On Linux, through OpenRGB. Others may work. Windows is untried.</p>
+          <dl class="tried">
+            <div>
+              <dt>Fans</dt>
+              <dd>Lian Li Uni Hub SL-Infinity, with its fans</dd>
+            </div>
+            <div>
+              <dt>CPU cooler</dt>
+              <dd>EK Nucleus AIO CR240 Lux D-RGB, its pump’s ring, through the motherboard</dd>
+            </div>
+            <div>
+              <dt>Motherboard</dt>
+              <dd>Gigabyte Z790 EAGLE AX</dd>
+            </div>
+            <div>
+              <dt>Memory</dt>
+              <dd>Corsair Dominator Platinum RGB DDR5</dd>
+            </div>
+            <div>
+              <dt>Graphics card</dt>
+              <dd>ASUS TUF GeForce RTX 5070 Ti</dd>
+            </div>
+            <div>
+              <dt>Cable</dt>
+              <dd>Lian Li Strimer L Connect, 24-pin</dd>
+            </div>
+          </dl>
+          <h3>Add your own</h3>
+          <p class="wip">Work in progress</p>
           <p>
-            To the developers of <a href="https://openrgb.org">OpenRGB</a>, and everyone who has contributed to it.
-            Built with the help of <a href="https://awesome-humans.net">Awesome Humans</a> and an
-            <a href="https://heelr.dev">Australian Cattle Dog</a>.
+            A guide to adding a device is planned, with where its LEDs sit and a 3D model of it. Until then,
+            <a href="https://github.com/alien-light/alien-light/issues/new">open an issue</a> to say which device you
+            tried and how it went, even if it didn’t work.
           </p>
         </section>
       </div>
