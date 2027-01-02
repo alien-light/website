@@ -459,27 +459,48 @@
         background: #c5cbff;
         color: #10122a;
       }
-      ol {
-        margin-top: 30px;
+      h3 {
+        font-size: 16px;
       }
+      /* The roadmap is a line down the page, with items on both sides. Items that share a date share its mark. */
       ol li {
+        --thread: linear-gradient(#2a5cff, #2a5cff);
+        position: relative;
         display: grid;
-        grid-template-columns: 104px minmax(0, 1fr);
-        gap: 4px 22px;
-        padding: 22px 0;
-        border-top: 1px solid var(--line);
+        grid-template-columns: minmax(0, 1fr) 62px minmax(0, 1fr);
+        gap: 8px 12px;
+        padding-bottom: 22px;
+        color: var(--ink);
+        line-height: 1.5;
+      }
+      ol li::before {
+        content: "";
+        position: absolute;
+        inset: 11px auto -11px calc(50% - 1px);
+        width: 2px;
+        background: var(--thread);
+      }
+      ol :is(time, span) {
+        position: relative; /* over the line */
+        grid-area: 1 / 2;
+        justify-self: center;
+        background: var(--paper);
+        color: var(--soft);
+        font-size: 13px;
+        text-align: center;
       }
       /* A light for each: blue when done, red for now, and not lit yet */
-      ol span::before {
+      ol :is(time, span)::before {
         content: "";
-        display: inline-block;
-        width: 10px;
-        height: 10px;
-        margin-right: 10px;
+        display: block;
+        width: 12px;
+        height: 12px;
+        margin: 5px auto 3px;
         border: 1px solid #6c74c4;
         border-radius: 92% 8%;
+        rotate: 45deg;
       }
-      ol .done::before {
+      ol time::before {
         border-color: #2a5cff;
         background: #2a5cff;
       }
@@ -488,11 +509,27 @@
         background: #ff1f3a;
         box-shadow: 0 0 10px 1px #ff1f3a;
       }
-      h3 {
-        font-size: 16px;
+      ol li:has(+ li > .now) {
+        --thread: linear-gradient(#2a5cff, #a020ff, #ff1f3a);
+      }
+      ol li:has(> .now) {
+        --thread: linear-gradient(#ff1f3a, #3d437f);
+      }
+      ol li:has(> .now) ~ li {
+        --thread: #3d437f;
+      }
+      ol li:has(> .now) ~ :last-child {
+        --thread: linear-gradient(#3d437f, transparent);
       }
       ol p {
-        grid-column: 2;
+        grid-column: 1;
+        text-align: right;
+        text-wrap: balance;
+      }
+      ol p:nth-of-type(even),
+      ol li:nth-child(even of :not(:has(p + p))) p {
+        grid-column: 3;
+        text-align: left;
       }
       #panel > :last-child {
         padding-bottom: 56px;
@@ -816,10 +853,9 @@
           min-height: 5.25em; /* three lines */
         }
         ol li {
-          grid-template-columns: 1fr;
-        }
-        ol p {
-          grid-column: 1;
+          grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr);
+          column-gap: 6px;
+          font-size: 14px;
         }
         pre {
           margin-inline: -6px;
@@ -1004,31 +1040,45 @@ Colour:  #a020ff</pre>
           <h2>What’s done, and what’s coming</h2>
           <ol>
             <li>
-              <span class="done">Done</span>
-              <h3>The case glows with load</h3>
-              <p>Idle is blue and full load is red, for a whole evening.</p>
+              <time datetime="2026-09-13">13 Sep 2026</time>
+              <p>The first plan</p>
             </li>
             <li>
-              <span class="done">Done</span>
-              <h3>Load rises through the case</h3>
-              <p>Each LED has a position, and load climbs from the bottom of the case to the top.</p>
+              <time datetime="2026-11-27">27 Nov</time>
+              <p>The chrome alien</p>
             </li>
             <li>
-              <span class="done">Done</span>
-              <h3>Load sweeps through the case</h3>
-              <p>With one option, load runs along the lowest LEDs, climbs, and runs back along the highest.</p>
+              <time datetime="2026-12-28">28 Dec</time>
+              <p>alien-light.com</p>
+            </li>
+            <li>
+              <time datetime="2026-12-29">29 Dec</time>
+              <p>The case glows with load</p>
+            </li>
+            <li>
+              <time datetime="2026-12-30">30 Dec</time>
+              <p>Load rises through the case</p>
+              <p>Load sweeps through the case</p>
             </li>
             <li>
               <span class="now">Now</span>
-              <h3>Start with the PC</h3>
-              <p>After a restart and a login, Alien Light controls the lights with no terminal open.</p>
+              <p>Start with the PC</p>
             </li>
             <li>
-              <span class="next">Next</span>
-              <h3>Light from the screen</h3>
-              <p>The monitor’s colours spread across the lights around it.</p>
+              <span>Next</span>
+              <p>Light from the screen</p>
+            </li>
+            <li>
+              <span>Later</span>
+              <p>Studio, a 3D editor</p>
+              <p>A PC inside a room</p>
+              <p>Profiles for work and games</p>
+              <p>Home Assistant</p>
             </li>
           </ol>
+          <a class="action" href="https://github.com/alien-light/alien-light/blob/main/roadmap.yaml"
+            >The full roadmap</a
+          >
         </section>
 
         <section id="source">
