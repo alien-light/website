@@ -539,6 +539,11 @@
         color: #ff9aa8;
         font-size: 13px;
       }
+      .thanks {
+        max-width: none;
+        margin-top: 16px;
+        font-size: 13px;
+      }
       section > h3 {
         margin: 34px 0 10px;
       }
@@ -984,14 +989,14 @@
           <h2>It controls your PC’s lights</h2>
           <p>
             Alien Light controls a PC’s lights from what the PC is doing. Today that’s how hard it’s working, from blue
-            when idle to red at full load. With a position for each LED, the load climbs through the case. It’s open
-            source and early, with no release yet.
+            when idle to red at full load. With a position for each LED, the load climbs through the case. It’s early,
+            with no release yet.
           </p>
           <h3>Install it</h3>
           <p>
-            For now, you need <a href="https://openrgb.org">OpenRGB</a> 1.0 or later on the same PC. On its SDK Server
-            tab, choose Start Server. Every colour goes through it, so nothing lights up without it. Drivers of our own
-            are planned for later. You also need Git and <a href="https://rustup.rs">Rust</a> 1.101 or later.
+            You need Git, <a href="https://rustup.rs">Rust</a> 1.101 or later, and
+            <a href="https://openrgb.org">OpenRGB</a> 1.0 or later on the same PC. On OpenRGB’s SDK Server tab, choose
+            Start Server.
           </p>
           <pre>cargo install --locked --git https://github.com/alien-light/alien-light alien-light</pre>
           <dl>
@@ -1005,6 +1010,13 @@
             </div>
           </dl>
           <a class="action" href="https://github.com/alien-light/alien-light#run-it">Read every option</a>
+          <p class="thanks">
+            <a href="https://github.com/alien-light/alien-light">Alien Light</a> and
+            <a href="https://github.com/alien-light/website">this site</a> are open source, under GPL-3.0-or-later.
+            Thank you to <a href="https://openrgb.org">OpenRGB</a>’s developers,
+            <a href="https://awesome-humans.net">Awesome Humans</a> and the
+            <a href="https://heelr.dev">Australian Cattle Dog</a>.
+          </p>
         </section>
 
         <section id="voxel-case">
