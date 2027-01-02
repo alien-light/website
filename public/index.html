@@ -458,8 +458,8 @@
         --thread: linear-gradient(#2a5cff, #2a5cff);
         position: relative;
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 62px minmax(0, 1fr);
-        gap: 8px 12px;
+        grid-template-columns: minmax(0, 1fr) 54px minmax(0, 1fr);
+        gap: 8px;
         padding-bottom: 22px;
         color: var(--ink);
         line-height: 1.5;
@@ -521,6 +521,14 @@
       ol li:nth-child(even of :not(:has(p + p))) p {
         grid-column: 3;
         text-align: left;
+      }
+      /* One line on all but the smallest phones. On a narrow one it reaches a little into the margin. */
+      @media (min-width: 360px) and (max-width: 900px) {
+        .whole {
+          justify-self: end;
+          letter-spacing: -0.035em;
+          white-space: nowrap;
+        }
       }
       #panel > :last-child {
         padding-bottom: 56px;
@@ -724,8 +732,29 @@
         & #panel > section {
           zoom: var(--zoom); /* larger on a very large screen */
           max-width: 720px;
-          padding: 0 clamp(14px, 4cqw, 24px) 40px;
+          padding: 0 clamp(14px, 4cqw, 24px) 20px;
           scroll-margin-top: 200px; /* so that going to its address leaves the page at its top */
+          line-height: 1.7;
+
+          /* Closer together than in the plain page, so that About and Roadmap fit on a laptop */
+          & > h2 {
+            margin-bottom: 14px;
+          }
+          & > h3 {
+            margin: 24px 0 8px;
+          }
+          & > :is(pre, dl) {
+            margin-top: 15px;
+          }
+          & dl div {
+            padding: 7px 0;
+          }
+          & li {
+            padding-bottom: 15px;
+          }
+          & > .action {
+            margin-top: 22px;
+          }
         }
       }
       @media (max-width: 900px) {
@@ -1032,7 +1061,7 @@
             </li>
             <li>
               <time datetime="2026-12-28">28 Dec</time>
-              <p>alien-light.com</p>
+              <p class="whole">alien-light.com</p>
             </li>
             <li>
               <time datetime="2026-12-29">29 Dec</time>
