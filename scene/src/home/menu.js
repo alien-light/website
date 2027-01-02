@@ -11,7 +11,12 @@ const WORDS = 3,
   FAREWELL = 1.5; // seconds of stillness before the words go, and then the glyphs
 const LEVELS = [-0.62, -0.04, 0.5]; // how far down the head each row sits, from crown (-1) to chin (1)
 const OUTLINE = [0, 0.62, 0.82, 0.93, 0.96, 0.94, 0.86, 0.76, 0.64, 0.45, 0.1]; // half the head's width, from crown to chin
+const TURNED = [0.25, 0.18, 0.04]; // how much further each row of the head reaches on the side it turns to, for each radian
+const MOST = 0.7; // the furthest it turns to look at the cursor
 const TALL = 23; // half an item's height
+const GAP = 34, // from the head to an item, which holds its line
+  DRIFT = 3; // how far an item floats to each side
+export const MARGIN = 24; // clear space at the window's edge, and at a panel
 
 const halfWidth = (level) => {
   const at = (level + 1) * 5,
@@ -43,6 +48,7 @@ export const createMenu = (hero, wake) => {
       index,
       side: index < 3 ? -1 : 1,
       level: LEVELS[index % 3],
+      turned: TURNED[index % 3],
       shown: 0,
       warmth: 0,
     };
@@ -100,14 +106,14 @@ export const createMenu = (hero, wake) => {
     const a = wrap(index - turn) * angle,
       depth = Math.cos(a),
       scale = 0.72 + 0.28 * Math.max(0, depth),
-      room = Math.max(0, stage.room / 2 - 6 - (width * scale) / 2);
+      room = Math.max(0, stage.room / 2 - stage.margin - (width * scale) / 2);
     return {
       x: stage.x + clamp(Math.sin(a) * stage.ring, -room, room),
       y:
         stage.y +
         stage.radius +
         stage.drop -
-        Math.max(90, stage.radius * 0.42) * (1 - depth) +
+        Math.max(stage.rise, stage.radius * 0.42) * (1 - depth) +
         Math.sin(time * 1.1 + index * 1.7) * 2.5,
       scale,
       opacity: clamp((depth - 0.1) / 0.35) * veil,
@@ -116,15 +122,14 @@ export const createMenu = (hero, wake) => {
     };
   };
 
-  const float = ({ index, side, level, width, shown }, time, yaw, lift, kept) => ({
-    x: clamp(
+  const reach = ({ level, turned }, turn) => halfWidth(level) + turned * Math.max(0, turn);
+
+  const float = ({ index, side, level, turned, width, shown }, time, yaw, lift, kept) => ({
+    x:
       stage.x +
-        side * (halfWidth(level) * stage.radius + (34 + width / 2 - (1 - shown) * 30) * stage.zoom) +
-        yaw * stage.radius * 0.03 +
-        Math.sin(time * 0.7 + index * 2.1) * 3,
-      stage.x - stage.room / 2 + (width / 2 + 10) * stage.zoom,
-      stage.x + stage.room / 2 - (width / 2 + 10) * stage.zoom,
-    ),
+      side *
+        (reach({ level, turned }, -side * yaw) * stage.radius + (GAP + width / 2 - (1 - shown) * 30) * stage.zoom) +
+      Math.sin(time * 0.7 + index * 2.1) * DRIFT,
     y: stage.y + (level + lift * 0.04) * stage.radius + Math.sin(time * 0.9 + index * 1.7) * 5,
     scale: stage.zoom, // in step with the panel on a very large screen
     opacity: shown,
@@ -341,9 +346,33 @@ export const createMenu = (hero, wake) => {
     true,
   );
 
+  // How far the items on one side reach from the middle of a head of this radius, however far it turns
+  const extent = (side, radius, zoom) =>
+    Math.max(
+      ...items
+        .filter((item) => item.side === side)
+        .map((item) => reach(item, MOST) * radius + (GAP + item.width) * zoom + DRIFT),
+    );
+
   return {
     step,
     tint,
+    extent,
+    // The largest head that leaves room for the items on both sides of it
+    fit(room, zoom) {
+      const at = (radius) => extent(-1, radius, zoom) + extent(1, radius, zoom);
+      let low = 0,
+        high = room / 2;
+      for (let i = 0; i < 12; i++) {
+        const middle = (low + high) / 2;
+        if (at(middle) > room) high = middle;
+        else low = middle;
+      }
+      return low;
+    },
+    measure() {
+      for (const item of items) item.width = item.el.offsetWidth;
+    },
     get pointer() {
       return pointer;
     },
@@ -361,7 +390,6 @@ export const createMenu = (hero, wake) => {
     onAlien: (e) => !(open && stage.phone) && !swiped && !e.target.closest("a, button") && fromHead(locate(e)) === 0,
     resize(next) {
       stage = next;
-      for (const item of items) item.width = item.el.offsetWidth;
     },
   };
 };

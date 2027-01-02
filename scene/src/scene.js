@@ -7,7 +7,7 @@ import { createCase } from "./home/case.js";
 import { clamp } from "./home/colour.js";
 import { createDemo } from "./home/demo.js";
 import { fillBands } from "./home/glyphs.js";
-import { createMenu } from "./home/menu.js";
+import { createMenu, MARGIN } from "./home/menu.js";
 import { ease, motion } from "./home/motion.js";
 import { createPanels } from "./home/panels.js";
 
@@ -71,9 +71,12 @@ const redraw = () => {
 
 // Where the head sits, and how much of the width is its own. On a phone it leaves room for the ring under its chin.
 // Beside an open panel the head moves left, and on an upright phone it shrinks to the top with the panel below.
+// Below WIDE the items don't fit at the sides of a good-sized head beside a panel, so they turn in the ring there too.
+const WIDE = 1280; // index.html has it too
 const place = (width, height, open) => {
-  const phone = width <= 900,
-    upright = phone && height >= width;
+  const phone = width < WIDE,
+    small = width <= 900,
+    upright = small && height >= width;
   if (open && upright) {
     const radius = clamp(height * 0.1, 50, 90),
       y = radius + 42;
@@ -84,6 +87,8 @@ const place = (width, height, open) => {
       radius,
       ring: width * 0.44,
       drop: 20,
+      rise: 90,
+      margin: 6,
       left: 10,
       top: y + radius + 50,
       zoom: 1,
@@ -93,16 +98,23 @@ const place = (width, height, open) => {
   const zoom = phone ? 1 : clamp(Math.min(width / 1920, height / 1080), 1, 1.6),
     panel = Math.min(600 * zoom, width * 0.42) + 34 * zoom,
     free = !open ? width : phone ? width * 0.42 : width - panel,
-    radius = phone ? Math.min(free * 0.46, (height - 150) / 2) : Math.min(height * 0.42, free * 0.3),
+    edges = MARGIN * zoom * 2,
+    radius = phone
+      ? Math.min(free * 0.46, (height - 150) / 2)
+      : Math.min(height * 0.42, free * 0.3, menu.fit(free - edges, zoom)),
     room = open && !phone ? Math.min(free, radius * 1.92 + 520 * zoom) : free,
     start = open && !phone ? (width - panel - room) / 2 : 0;
   return {
     room,
-    x: start + room / 2,
+    // Beside a panel the head sits off centre, to leave the same margin outside the items on both sides
+    x: start + (open && !phone ? room + menu.extent(-1, radius, zoom) - menu.extent(1, radius, zoom) : room) / 2,
     y: phone ? height / 2 - 28 : height * 0.49,
     radius,
     ring: Math.min(room * 0.44, Math.max(radius * 1.15, 170)),
-    drop: 30,
+    // In the narrow space beside a panel, the items at the sides sit below the jaw, and the front one below them
+    drop: small ? 30 : radius * 0.05 + (open ? 64 : 30), // a large chin reaches a little past the radius
+    rise: open && phone && !small ? 104 : 90,
+    margin: small ? 6 : MARGIN,
     left: start + room,
     top: phone ? 66 : 76,
     zoom,
@@ -120,10 +132,14 @@ const settle = () => {
   }))
     main.style.setProperty(`--${name}`, `${value.toFixed(1)}px`);
   main.style.setProperty("--zoom", aside.zoom);
+  // The panel slides in against the edge of the alien's space, so the items never meet it. On an upright phone it rises.
+  const away = (stage.left - aside.left) / aside.zoom;
+  main.style.setProperty("--away", aside.left > 10 ? `${away.toFixed(1)}px` : `0 ${((1 - shift) * 40).toFixed(1)}px`);
 };
 const resize = () => {
   const { width, height } = hero.getBoundingClientRect(),
-    phone = width <= 900;
+    phone = width < WIDE;
+  menu.measure();
   Object.assign(stage, { width, height, phone, cell: phone ? 9 : 11 });
   alone = place(width, height, false);
   aside = place(width, height, true);
