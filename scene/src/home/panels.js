@@ -6,7 +6,8 @@ export const createPanels = (tools, changed) => {
   const frame = document.querySelector("#panel"),
     sections = [...frame.querySelectorAll("section")],
     links = [...document.querySelectorAll('#menu a[href^="#"]')];
-  let open = null;
+  let open = null,
+    pointed = false; // the page was opened with a mouse or a finger
   const linkTo = (section) => links.find(({ hash }) => hash === `#${section?.id}`);
 
   const show = () => {
@@ -25,7 +26,11 @@ export const createPanels = (tools, changed) => {
       frame.setAttribute("aria-label", open.querySelector("h2").textContent);
       frame.scrollTop = 0;
       frame.focus({ preventScroll: true });
-    } else linkTo(last)?.focus({ preventScroll: true });
+    } else {
+      // After a mouse or a finger the item shows no mark, even if Escape closed the page
+      linkTo(last)?.focus({ preventScroll: true, ...(pointed && { focusVisible: false }) });
+      pointed = false;
+    }
   };
   const close = () => {
     history.pushState(null, "", location.pathname + location.search);
@@ -39,7 +44,7 @@ export const createPanels = (tools, changed) => {
   closer.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   closer.addEventListener("click", close);
   closer.hidden = true;
-  tools.prepend(closer); // on the left, so that Pause and Menu stay where they are
+  tools.append(closer); // in the corner
   for (const section of sections) section.hidden = true; // or the browser may fetch the pictures in them
   frame.tabIndex = 0; // so that the keyboard can scroll it
   frame.inert = true;
@@ -49,6 +54,7 @@ export const createPanels = (tools, changed) => {
   // Choosing the open item again goes back into its page. Following the link would take the focus off it.
   for (const link of links)
     link.addEventListener("click", (e) => {
+      pointed = !!e.pointerType; // a key gives none
       if (link !== linkTo(open)) return;
       e.preventDefault();
       frame.focus({ preventScroll: true });

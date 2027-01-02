@@ -173,6 +173,7 @@
         top: 14px;
         right: clamp(10px, 2.3vw, 34px);
         z-index: 2;
+        zoom: var(--zoom); /* larger on a very large screen, like the pages */
         display: flex;
         gap: 4px;
         color: var(--ink);
@@ -217,7 +218,7 @@
       }
 
       /* An item is an almond like the alien's eyes. almond.js gives its outline to .body, which is cut to it, and to .rim, which draws it.
-   --glow is the heat of the alien near it, and --tilt is how its dot leans. */
+   .mark is a line around it while it has the keyboard focus. --glow is the heat of the alien near it, and --tilt is how its dot leans. */
       #menu :is(a, button) {
         position: absolute;
         left: 0;
@@ -241,7 +242,7 @@
       #menu .live {
         pointer-events: auto;
       }
-      #menu :is(.glow, .body, .rim) {
+      #menu :is(.mark, .glow, .body, .rim) {
         position: absolute;
         inset: 0;
         z-index: -1;
@@ -249,14 +250,28 @@
       #menu .body {
         background: rgb(9 10 28 / 0.86);
       }
-      #menu .rim {
+      #menu :is(.mark, .rim) {
         width: 100%;
         height: 100%;
         stroke: #3d437f;
         stroke-width: 1.5;
       }
-      #menu :is(a, button):focus-visible {
-        outline-offset: 3px;
+      #menu .mark {
+        overflow: visible;
+        stroke: #fff;
+        stroke-width: 12;
+        opacity: 0;
+      }
+      #menu .mark :last-child {
+        stroke: var(--paper);
+        stroke-width: 7;
+      }
+      .single #menu :focus-visible {
+        outline: none;
+
+        & .mark {
+          opacity: 1;
+        }
       }
 
       /* The light in front of the name */
@@ -600,7 +615,7 @@
         }
         & #panel {
           position: fixed;
-          inset: 66px 0 0; /* below the buttons, so that no words pass under them */
+          inset: calc(66px * var(--zoom)) 0 0; /* below the buttons, so that no words pass under them */
           overflow: hidden auto;
           overscroll-behavior: contain;
           scrollbar-width: thin;
@@ -644,7 +659,7 @@
           transition: opacity 0.5s; /* visible at once, so that it can take the focus */
         }
         & .listing .closer {
-          visibility: hidden; /* the list has its own */
+          display: none; /* the list has its own, in the same corner */
         }
         & .listing #menu :is(a, button)::after {
           display: none; /* there's no head for a beam to reach */
@@ -722,7 +737,7 @@
       }
       @media (max-aspect-ratio: 1) {
         .single #panel > #voxel-case:not([hidden]) {
-          padding-block: 72px 16px;
+          padding-block: calc(72px * var(--zoom)) 16px;
 
           & > :not(.view) {
             max-width: none;

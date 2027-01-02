@@ -28,7 +28,7 @@ const spell = (el, row) => {
   const name = el.textContent.trim();
   el.setAttribute("aria-label", name);
   el.draggable = false;
-  el.innerHTML = `<span aria-hidden="true">${[...name].map((letter, i) => `<i style="--i:${i}"><b>${letter === " " ? "&nbsp;" : letter}</b>${letter === " " ? "" : `<svg viewBox="0 0 10 14"><path d="${glyphFor(row * 13 + i)}"/></svg>`}</i>`).join("")}</span><span class="glow" aria-hidden="true"><span class="body"></span></span><svg class="rim" aria-hidden="true"><path/></svg>`;
+  el.innerHTML = `<span aria-hidden="true">${[...name].map((letter, i) => `<i style="--i:${i}"><b>${letter === " " ? "&nbsp;" : letter}</b>${letter === " " ? "" : `<svg viewBox="0 0 10 14"><path d="${glyphFor(row * 13 + i)}"/></svg>`}</i>`).join("")}</span><svg class="mark" aria-hidden="true"><path/><path/></svg><span class="glow" aria-hidden="true"><span class="body"></span></span><svg class="rim" aria-hidden="true"><path/></svg>`;
 };
 
 export const createMenu = (hero, wake) => {
@@ -39,7 +39,7 @@ export const createMenu = (hero, wake) => {
     return {
       el,
       body: el.querySelector(".body"),
-      rim: el.querySelector(".rim path"),
+      lines: el.querySelectorAll(":is(.mark, .rim) path"),
       index,
       side: index < 3 ? -1 : 1,
       level: LEVELS[index % 3],
@@ -143,7 +143,7 @@ export const createMenu = (hero, wake) => {
     if (shape !== item.shape) {
       item.shape = shape;
       item.body.style.clipPath = `path("${shape}")`;
-      item.rim.setAttribute("d", shape);
+      for (const line of item.lines) line.setAttribute("d", shape);
       style.setProperty("--tilt", `${Math.round(lean * 45 + 45)}deg`);
     }
     classList.toggle("words", words);
