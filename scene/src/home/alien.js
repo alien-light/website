@@ -127,6 +127,8 @@ export const createAlien = async (canvas, changed, anyway) => {
       corners: buffer(corners, gl.ELEMENT_ARRAY_BUFFER),
     };
     texture(0, studio);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.enable(gl.CULL_FACE);
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
     if (size) resize(size, place, density);
