@@ -99,7 +99,7 @@ const tick = (now) => {
   if (was === 1 && (copying || gone < 1)) alien?.resize(stage, stage, density);
   if (copying) copied = alien.copyField(field, { ...scene, heat: 0 });
   if (gone === 1 && (copying || was < 1)) alien?.rest();
-  if (!gone && copied) {
+  if (!gone && !goal && field.width > 1) {
     field.width = field.height = 1;
     copied = false;
   }

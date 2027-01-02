@@ -176,12 +176,12 @@ export const createAlien = async (canvas, changed, anyway) => {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 
-  // Copies the field without the head to a plain canvas, which takes far less memory than this one. Says whether it did.
+  // Copies the field without the head to a plain canvas, which takes far less memory than this one and is clear when emptied. Says whether it did.
   const copyField = (onto, state) => {
     if (!ready || gl.isContextLost()) return false;
     drawField(state);
     [onto.width, onto.height] = [canvas.width, canvas.height];
-    onto.getContext("2d", { alpha: false }).drawImage(canvas, 0, 0);
+    onto.getContext("2d").drawImage(canvas, 0, 0);
     return true;
   };
 
