@@ -1,0 +1,10 @@
+# Alien Light
+
+> Alien Light controls a PC's lights through OpenRGB. One engine works out the colour at each point of a 3D scene, and the first light source is how hard the PC is working, from blue when it's idle to red at full load. It's open source, in early development, and has no release yet, so you build it from source.
+
+## Docs
+
+- [README](https://raw.githubusercontent.com/alien-light/alien-light/main/README.md): what it needs, how to build and run it, and every option
+- [Agent manual](https://raw.githubusercontent.com/alien-light/alien-light/main/crates/alien-light/SKILL.md): how an agent lists devices, reads the load, and writes and checks a layout
+- [Example layout](https://raw.githubusercontent.com/alien-light/alien-light/main/docs/example-layout.toml): a file that says where the LEDs are
+- [Roadmap](https://raw.githubusercontent.com/alien-light/alien-light/main/roadmap.yaml): what's done and what's planned

@@ -7,7 +7,8 @@ This repository is alien-light.com, which is two pages for now: the home page an
 - **`public/` is what goes live.** Never edit `public/scene.js` or `public/voxel-case.js` by hand. Change `scene/`, rebuild, and commit both the source and the built script.
 - **No third-party requests and no analytics.** Serve everything from this site. Say why in the pull request if you loosen the policy in `public/_headers`.
 - **Each page works without its scene.** The picture has to stay when JavaScript or 3D graphics aren't available. Check that, a phone size, and a desktop size.
-- **Movement can be paused** with Space while the scene has focus, and starts paused for anyone whose system asks for reduced motion.
+- **The home page is a plain page first.** `scene.js` turns it into the alien on a full screen, and each section of `public/index.html` into a page in a box over it. New words go in a section, and read well both ways.
+- **Movement can be paused,** with the Pause button on the home page, which covers the alien and the voxel case, and with the case's own button, or Space while it has focus. It starts paused for anyone whose system asks for reduced motion.
 - **Name a YAML file `.yaml`,** never `.yml`, unless a tool accepts only `.yml`.
 - **Pin every action to a commit,** and give each job only the permissions it needs.
 

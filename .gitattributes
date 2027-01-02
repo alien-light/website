@@ -5,3 +5,5 @@ public/voxel-case.js -text linguist-generated
 *.glb binary
 *.hdr binary
 *.webp binary
+*.bin binary
+*.woff2 binary

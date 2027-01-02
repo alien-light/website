@@ -1,378 +1,193 @@
-// Puts the chrome alien head above the PC, in one three.js scene.
-// Both models are loaded as they were exported. Anything that differs from them is done here.
-import {
-  Box3,
-  Color,
-  CustomBlending,
-  EquirectangularReflectionMapping,
-  Group,
-  HalfFloatType,
-  MathUtils,
-  Mesh,
-  MeshBasicMaterial,
-  OneFactor,
-  OneMinusDstColorFactor,
-  PerspectiveCamera,
-  Scene,
-  ShaderMaterial,
-  Spherical,
-  SRGBColorSpace,
-  Timer,
-  Vector2,
-  Vector3,
-  WebGLRenderer,
-  WebGLRenderTarget,
-} from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
-import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
-import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+// The home page: the chrome alien head covered in glyphs, with the site's menu floating around it.
+// This is the clock. Each frame it asks the menu how hot the alien should be, and hands the scene to the graphics card.
+import { densityFor } from "./density.js";
+import { createAlien } from "./home/alien.js";
+import { createBlink } from "./home/blink.js";
+import { createCase } from "./home/case.js";
+import { clamp } from "./home/colour.js";
+import { createDemo } from "./home/demo.js";
+import { createMenu } from "./home/menu.js";
+import { ease, motion } from "./home/motion.js";
+import { createPanels } from "./home/panels.js";
 
-// The build puts these three files inside the script.
-import alienFile from "../models/alien.glb";
-import pcFile from "../models/alien-light-pc.glb";
-import studioFile from "../models/studio.hdr";
+const hero = document.querySelector(".hero"),
+  main = hero.parentElement,
+  canvas = hero.querySelector("canvas"),
+  field = main.querySelector(".field"),
+  pause = hero.querySelector("#pause"),
+  demoButton = hero.querySelector("#demo");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const fixedSecond = new URLSearchParams(location.search).get("t"); // ?t=2 holds one moment with no menu, for checking
+const scene = {
+  time: Number(fixedSecond ?? 2),
+  heat: 0,
+  aim: [0, 0, 0],
+  yaw: 0,
+  lift: 0,
+  lids: [0, 0],
+  upright: false,
+};
+const stage = {}; // where everything sits
+const LEAVES = 0.5; // seconds for the alien to go as a page comes, as in index.html
+let alien = null,
+  starting = false,
+  gone = 0, // how far along that way: 1 is behind an open page, where nothing is drawn
+  copied = false, // the field is ready behind a page
+  finest = 2, // canvas pixels to a CSS pixel, at most
+  density = 1,
+  moving,
+  visible = true,
+  frame = 0,
+  last = 0,
+  pace = 16;
 
-// ---------------------------------------------------------------------------------------------
-// Easy to change. Lengths are in metres, as in the PC model, whose case is 0.38 tall.
-// ---------------------------------------------------------------------------------------------
+const wake = () => {
+  frame ||= requestAnimationFrame(tick);
+};
+const menu = createMenu(hero, wake, () => panels.close()),
+  blink = createBlink(scene),
+  demo = createDemo(demoButton, hero.querySelector("#status"), wake),
+  showcase = createCase(document.querySelector("#voxel-case"), hero.querySelector("#status"), () => setMoving(!moving)),
+  panels = createPanels(hero, (link) => {
+    if (link) demo.stop();
+    menu.attend(link);
+    showcase.show(link?.hash === "#voxel-case");
+    main.classList.toggle("paged", !!link);
+  });
 
-const HEAD_HEIGHT = 0.25; // from chin to crown
-const HEAD_GAP = 0.055; // from the top of the case to the chin, at rest
-const HEAD_TURN = 0; // degrees the face turns from the side glass towards the front glass; 0 faces straight out of the side
+// Where the head sits. On a phone it leaves room for the ring under its chin.
+const place = (width, height) => {
+  const phone = width <= 900,
+    radius = phone ? Math.min(width * 0.46, (height - 150) / 2) : Math.min(height * 0.42, width * 0.3);
+  return {
+    width,
+    height,
+    phone,
+    cell: phone ? 9 : 11,
+    x: width / 2,
+    y: phone ? height / 2 - 28 : height * 0.49,
+    radius,
+    ring: Math.min(width * 0.44, Math.max(radius * 1.15, 170)),
+    zoom: phone ? 1 : clamp(Math.min(width / 1920, height / 1080), 1, 1.6), // a very large screen gets larger words
+  };
+};
+const resize = () => {
+  const { width, height } = hero.getBoundingClientRect();
+  Object.assign(stage, place(width, height));
+  density = densityFor(width, height, finest);
+  main.style.setProperty("--zoom", stage.zoom);
+  menu.resize(stage);
+  copied = false;
+  if (gone < 1) alien?.resize(stage, stage, density);
+  wake();
+};
 
-const FLOAT_HEIGHT = 0.009; // how far the head drifts up and down; 0 keeps it still
-const FLOAT_SWAY = 4; // degrees it sways from side to side
+const tick = (now) => {
+  frame = 0;
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  motion.awake = false;
+  const was = gone,
+    goal = +panels.open;
+  if (gone !== goal) {
+    gone = moving ? clamp(gone + Math.sign(goal - gone) * (dt / LEAVES)) : goal;
+    motion.awake = true;
+  }
+  // Behind a page the alien leaves one still picture of its glyphs. It gives back its own canvas, which is most of its
+  // memory, and keeps the rest to return at once.
+  const copying = goal && !copied && alien;
+  if (was === 1 && (copying || gone < 1)) alien?.resize(stage, stage, density);
+  if (copying) copied = alien.copyField(field, { ...scene, heat: 0 });
+  if (gone === 1 && (copying || was < 1)) alien?.rest();
+  if (!gone && !goal && field.width > 1) {
+    field.width = field.height = 1;
+    copied = false;
+  }
+  main.classList.toggle("gone", gone === 1);
+  const lively = moving && gone < 1;
+  motion.awake ||= lively || demo.running;
+  if (lively) scene.time += dt;
 
-const CYCLE_SECONDS = 10; // the eyes go blue as the head sinks, and red as it rises. A larger number is slower
-const EYE_SWING = 0.8 / 3; // how far the colours slide across the eyes, as in the head's own demo
-const PC_FOLLOWS_EYES = true; // false keeps the PC's lights as they are in Blender
-const PC_SWING = 0.45; // how far the PC's lights go with the eyes, from 0 to 1
+  const { pointer, swipe } = menu,
+    felt = menu.step(dt, scene, moving),
+    running = demo.running;
+  const heat = running ? demo.step(dt) : felt.heat,
+    [x, y] = felt.from ?? scene.aim;
+  scene.heat = ease(scene.heat, heat, 7, dt);
+  [x, y, running || !heat ? 0 : 1].forEach((v, i) => {
+    scene.aim[i] = ease(scene.aim[i], v, 7, dt);
+  });
+  menu.tint(running ? scene.heat : null);
 
-const GLOW = 0.3; // the soft light around every lit part; 0 turns it off
-const GLOW_SIZE = 0.35;
-const EYE_GLOW = 0.4; // the eyes' share of it, as the head's model already has a glow of its own
-const CHIN_SHEEN = 0.6; // how strongly the chrome picks up the case's top lights, from 0 to 1
-const PC_ROOM_LIGHT = 0.3; // how much of the studio lights the PC's glass and metal
+  // The head follows a swipe, or looks towards the cursor, or sways by itself
+  if (swipe) scene.yaw = ease(scene.yaw, swipe.spin, 9, dt);
+  else if (lively) {
+    const looking = pointer && !pointer.touch;
+    scene.yaw = ease(
+      scene.yaw,
+      looking ? ((pointer.x - stage.x) / stage.width) * 1.4 : Math.sin(scene.time * 0.35) * 0.45,
+      1.6,
+      dt,
+    );
+    scene.lift = ease(scene.lift, looking ? (pointer.y / stage.height - 0.45) * 0.5 : 0, 1.6, dt);
+    if (!running) blink.step(dt);
+  }
+  if (gone < 1) hero.classList.toggle("drawn", !!alien?.draw(scene));
 
-const START_TURN = 31; // degrees round from the side glass, and up from level
-const START_LIFT = 13;
-const TURNS_PER_MINUTE = 1; // how fast the scene turns by itself, from left to right; 0 keeps it still
-const BACKGROUND = "#0b0e14";
-const LOAD_COLOURS = ["#2a5cff", "#a020ff", "#ff1f3a"]; // idle, busy, full
+  // A slow device draws fewer pixels
+  if (gone < 1) pace += (dt * 1000 - pace) * 0.03;
+  if (pace > 40 && density > 0.75) {
+    finest = density * 0.8;
+    pace = 16;
+    resize();
+  }
+  if (motion.awake && visible) wake();
+};
 
-// ---------------------------------------------------------------------------------------------
+const setMoving = (value) => {
+  moving = value;
+  motion.instant = reduced.matches;
+  if (!moving) demo.stop();
+  pause.setAttribute("aria-label", moving ? "Pause movement" : "Play movement");
+  hero.classList.toggle("paused", !moving);
+  showcase.setMoving(moving);
+  wake();
+};
+hero.classList.toggle("held", fixedSecond !== null);
+setMoving(!reduced.matches && fixedSecond === null);
+pause.addEventListener("click", () => {
+  setMoving(!moving);
+  if (moving) start(true);
+});
+reduced.addEventListener("change", () => setMoving(!reduced.matches && fixedSecond === null));
+for (const type of ["pointermove", "pointerdown", "keydown", "wheel"])
+  addEventListener(type, blink.disturb, { passive: true });
 
-const LIT = 1; // the layer that holds everything that gives off light
-const radians = MathUtils.degToRad;
-const holder = document.querySelector("#scene");
-const still = document.querySelector("#still"); // the picture that shows until the scene is ready
-const fixedSecond = new URLSearchParams(location.search).get("t"); // ?t=2.5 holds one moment, for checking
-
-async function open(file, load) {
-  const url = URL.createObjectURL(new Blob([file]));
+// Until here it's a plain page, and it stays one if this script doesn't load
+document.documentElement.classList.add("single");
+resize();
+panels.show();
+gone = +panels.open;
+main.classList.toggle("gone", panels.open);
+new ResizeObserver(resize).observe(hero);
+new IntersectionObserver(([entry]) => {
+  visible = entry.isIntersecting;
+  if (visible) wake();
+}).observe(hero);
+document.fonts?.ready.then(resize);
+// The page shows a picture of the alien first, and the live one fades in over it. The picture returns if the graphics card is lost.
+// Where there is no graphics card the picture stays and nothing moves, until someone presses Play.
+const start = async (anyway) => {
+  if (alien || starting) return; // Play can be pressed before the first one is ready
+  starting = true;
   try {
-    return await load(url);
-  } finally {
-    URL.revokeObjectURL(url);
+    alien = await createAlien(canvas, wake, anyway);
+  } catch (error) {
+    console.warn("The alien could not be drawn.", error);
   }
-}
-
-/** The load colour at `place`, from 0 at idle to 1 at full. Mixed the way build_pc.py mixes it. */
-function loadColour(place, into) {
-  const stops = LOAD_COLOURS.map((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255));
-  const at = MathUtils.clamp(place, 0, 0.9999) * (stops.length - 1);
-  const low = Math.floor(at);
-  const [r, g, b] = stops[low].map((value, i) => MathUtils.lerp(value, stops[low + 1][i], at - low));
-  return into.setRGB(r, g, b, SRGBColorSpace);
-}
-
-/** Join the solid parts that share a material, so the PC takes far fewer draws. */
-function joinSolidParts(model) {
-  const groups = new Map();
-  model.updateMatrixWorld(true);
-  model.traverse((part) => {
-    if (part.isMesh && !part.material.transparent) {
-      groups.set(part.material, [...(groups.get(part.material) ?? []), part]);
-    }
-  });
-  for (const [material, parts] of groups) {
-    const joined = mergeGeometries(parts.map((part) => part.geometry.clone().applyMatrix4(part.matrixWorld)));
-    if (!joined) continue; // parts that don't match stay as they were
-    for (const part of parts) part.removeFromParent();
-    model.add(new Mesh(joined, material));
-  }
-}
-
-function preparePc(model, studio) {
-  joinSolidParts(model);
-  const bands = new Map();
-  model.traverse((part) => {
-    if (!part.isMesh) return;
-    const { material } = part;
-    material.envMap = studio;
-    material.envMapIntensity = PC_ROOM_LIGHT;
-    material.forceSinglePass = true; // the see-through parts are thin, so one pass is enough
-    const [, kind, band] = material.name.match(/^(Light|Glow)_(\d+)$/) ?? [];
-    if (!kind) return;
-    part.layers.enable(LIT);
-    bands.set(material, { kind, band: Number(band) });
-  });
-
-  const top = Math.max(...[...bands.values()].map(({ band }) => band));
-  const colour = new Color();
-  /** Slide every light along the load colours. 0 is how the model was made. */
-  return (slide) => {
-    for (const [material, { kind, band }] of bands) {
-      loadColour(band / top + slide, colour);
-      if (kind === "Light") material.emissive.copy(colour);
-      else {
-        material.color.copy(colour);
-        material.emissive.copy(colour).multiplyScalar(0.45);
-      }
-    }
-  };
-}
-
-function corners(box) {
-  return [0, 1, 2, 3, 4, 5, 6, 7].map(
-    (i) =>
-      new Vector3(
-        i & 1 ? box.max.x : box.min.x,
-        i & 2 ? box.max.y : box.min.y,
-        i & 4 ? box.max.z : box.min.z,
-      ),
-  );
-}
-
-async function start() {
-  const renderer = new WebGLRenderer({ antialias: true }); // tone mapping stays off, to keep the colours true
-  renderer.setClearColor(BACKGROUND);
-  renderer.autoClear = false;
-
-  const [pcGltf, alienGltf, studio] = await Promise.all([
-    open(pcFile, (url) => new GLTFLoader().loadAsync(url)),
-    open(alienFile, (url) => new GLTFLoader().loadAsync(url)),
-    open(studioFile, (url) => new HDRLoader().loadAsync(url)),
-  ]);
-  studio.mapping = EquirectangularReflectionMapping;
-
-  const scene = new Scene();
-  const pc = pcGltf.scene;
-  const slidePcLights = preparePc(pc, studio);
-  scene.add(pc);
-  const pcBox = new Box3().setFromObject(pc);
-
-  // The head's own units are arbitrary, so size it by its height and stand it over the case's middle.
-  const alien = alienGltf.scene;
-  const headBox = new Box3().setFromObject(alien.getObjectByName("Head"));
-  const headSize = headBox.getSize(new Vector3());
-  const headScale = HEAD_HEIGHT / headSize.y;
-  alien.position.copy(headBox.getCenter(new Vector3())).negate();
-  const head = new Group();
-  head.add(alien);
-  head.scale.setScalar(headScale);
-  const rest = pcBox.getCenter(new Vector3()).setY(pcBox.max.y + HEAD_GAP + HEAD_HEIGHT / 2);
-  head.position.copy(rest);
-  scene.add(head);
-
-  const chrome = alien.getObjectByName("Head");
-  const chromeMaterial = chrome.material;
-  const eye = alien.getObjectByName("Eye_L").material;
-  const glow = alien.getObjectByName("Glow_L").material;
-  const glowStrength = glow.emissiveIntensity;
-
-  // The chrome reflects the studio, plus a soft pool of light where the case's top fans are. The real
-  // wireframe in there would reflect as thin red lines that look like scratches.
-  const sheen = { value: new Color() };
-  chromeMaterial.onBeforeCompile = (shader) => {
-    shader.uniforms.sheen = sheen;
-    shader.fragmentShader = `uniform vec3 sheen;\n${shader.fragmentShader}`.replace(
-      "#include <lights_fragment_maps>",
-      `#include <lights_fragment_maps>
-      float down = -inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix).y;
-      radiance = mix(radiance, sheen, ${CHIN_SHEEN.toFixed(2)} * smoothstep(0.5, 1.0, down));`,
-    );
-  };
-  alien.traverse((part) => {
-    if (!part.isMesh) return;
-    part.material.envMap = studio;
-    if (part.material === eye) part.layers.enable(LIT);
-  });
-  chrome.layers.enable(LIT); // it draws black in the glow, so it hides the lights behind it
-
-  // The glow comes from the lit parts alone. A glow over the whole picture would blur the chrome.
-  const black = new MeshBasicMaterial({ color: 0x000000 });
-  const lit = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 });
-  const bloom = new UnrealBloomPass(new Vector2(1, 1), GLOW, GLOW_SIZE, 0);
-  const overlay = new FullScreenQuad(
-    new ShaderMaterial({
-      uniforms: { glow: { value: bloom.renderTargetsHorizontal[0].texture } },
-      vertexShader: "varying vec2 at; void main() { at = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
-      // Added as it is, without the usual sRGB step, which would lift the faint edges into a haze.
-      fragmentShader:
-        "uniform sampler2D glow; varying vec2 at; void main() { gl_FragColor = vec4(texture2D(glow, at).rgb, 1.0); }",
-      blending: CustomBlending,
-      blendSrc: OneMinusDstColorFactor, // brightens dark places most, so lit parts keep their own colour
-      blendDst: OneFactor,
-      depthTest: false,
-      depthWrite: false,
-      transparent: true,
-    }),
-  );
-
-  const camera = new PerspectiveCamera(25, 1, 0.05, 20);
-  const draw = () => {
-    if (GLOW > 0) {
-      camera.layers.set(LIT);
-      chrome.material = black;
-      eye.emissiveIntensity = EYE_GLOW;
-      renderer.setRenderTarget(lit);
-      renderer.setClearColor(0x000000);
-      renderer.clear();
-      renderer.render(scene, camera);
-      bloom.render(renderer, null, lit, 0, false);
-      eye.emissiveIntensity = 1;
-      chrome.material = chromeMaterial;
-      camera.layers.set(0);
-    }
-    renderer.setRenderTarget(null);
-    renderer.setClearColor(BACKGROUND);
-    renderer.clear();
-    renderer.render(scene, camera);
-    if (GLOW > 0) overlay.render(renderer);
-  };
-
-  // Point the camera at the middle of both, far enough back to fit them in any shape of window.
-  const controls = new OrbitControls(camera, renderer.domElement);
-  const points = [
-    ...corners(pcBox),
-    ...corners(
-      new Box3()
-        .setFromCenterAndSize(rest, headSize.clone().multiplyScalar(headScale))
-        .expandByScalar(FLOAT_HEIGHT),
-    ),
-  ];
-  controls.target.copy(new Box3().setFromPoints(points).getCenter(new Vector3()));
-  controls.enablePan = false;
-  controls.enableDamping = true;
-  controls.autoRotateSpeed = TURNS_PER_MINUTE;
-  controls.maxPolarAngle = radians(115);
-  camera.position
-    .setFromSpherical(new Spherical(3, radians(90 - START_LIFT), radians(START_TURN)))
-    .add(controls.target);
-  camera.lookAt(controls.target);
-  const turn = camera.quaternion.clone().invert(); // always fits the starting view, so a resize part-way round keeps the zoom
-
-  let fitted = 0;
-  const fit = () => {
-    const zoom = fitted ? controls.getDistance() / fitted : 1;
-    const up = Math.tan(radians(camera.fov / 2)) * 0.9; // leaves a margin
-    const across = up * camera.aspect;
-    fitted = Math.max(
-      ...points.map((point) => {
-        const { x, y, z } = point.clone().sub(controls.target).applyQuaternion(turn);
-        return z + Math.max(Math.abs(x) / across, Math.abs(y) / up);
-      }),
-    );
-    controls.minDistance = fitted * 0.35;
-    controls.maxDistance = fitted * 1.8;
-    camera.position
-      .sub(controls.target)
-      .setLength(fitted * zoom)
-      .add(controls.target);
-  };
-
-  let changed = true;
-  const resize = () => {
-    const { clientWidth: width, clientHeight: height } = holder;
-    if (!width || !height) return;
-    const ratio = Math.min(devicePixelRatio, 2);
-    renderer.setPixelRatio(ratio);
-    renderer.setSize(width, height, false);
-    lit.setSize(Math.ceil((width * ratio) / 2), Math.ceil((height * ratio) / 2));
-    bloom.setSize(lit.width, lit.height);
-    camera.aspect = width / height;
-    camera.updateProjectionMatrix();
-    fit();
-    changed = true;
-  };
-  new ResizeObserver(resize).observe(holder);
-  controls.addEventListener("change", () => (changed = true));
-
-  renderer.domElement.tabIndex = 0;
-  renderer.domElement.setAttribute("role", "img");
-  renderer.domElement.setAttribute(
-    "aria-label",
-    "A chrome alien head with glowing eyes, floating above a see-through PC with lit fans. Arrow keys turn it, and Space pauses or plays the movement.",
-  );
-  renderer.domElement.addEventListener("keydown", (event) => {
-    const step = 0.12;
-    if (event.key === "ArrowLeft") controls.rotateLeft(step);
-    else if (event.key === "ArrowRight") controls.rotateLeft(-step);
-    else if (event.key === "ArrowUp") controls.rotateUp(step);
-    else if (event.key === "ArrowDown") controls.rotateUp(-step);
-    else if (event.key === " ") {
-      if (!event.repeat) moving = !moving;
-    } else return;
-    event.preventDefault();
-  });
-
-  const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  let moving;
-  const followSystem = () => (moving = !lessMotion.matches);
-  followSystem();
-  lessMotion.addEventListener("change", followSystem);
-
-  const pose = (second) => {
-    const phase = (2 * Math.PI * second) / CYCLE_SECONDS;
-    const slide = Math.sin(phase);
-    eye.emissiveMap.offset.x = glow.emissiveMap.offset.x = EYE_SWING * slide;
-    glow.emissiveIntensity = (glowStrength * (1 - 0.18 * Math.cos(2 * phase))) / 0.82;
-    const pcSlide = PC_FOLLOWS_EYES ? -PC_SWING * slide : 0;
-    slidePcLights(pcSlide);
-    loadColour(1 + pcSlide, sheen.value); // the case's top lights
-    head.position.y = rest.y - FLOAT_HEIGHT * slide; // lowest at blue, highest at red
-    head.rotation.y = radians(HEAD_TURN + FLOAT_SWAY * Math.sin(phase / 2));
-  };
-
-  // The browser can take the graphics away, such as when the driver restarts. Show the picture until they're back.
-  let lost = false;
-  renderer.domElement.addEventListener("webglcontextlost", () => {
-    lost = true;
-    still.hidden = false;
-    renderer.domElement.style.visibility = "hidden";
-  });
-  renderer.domElement.addEventListener("webglcontextrestored", () => {
-    lost = false;
-    changed = true; // draws again even when the movement is paused
-  });
-
-  const timer = new Timer();
-  timer.connect(document); // a hidden tab doesn't make the movement jump
-  let second = Number(fixedSecond ?? 0);
+  starting = false;
+  if (!alien) return setMoving(false);
+  pace = 16;
   resize();
-  pose(second);
-  renderer.setAnimationLoop((now) => {
-    timer.update(now);
-    controls.autoRotate = moving && fixedSecond === null; // it holds by itself during a drag
-    controls.update(timer.getDelta());
-    if (moving && fixedSecond === null) {
-      second += timer.getDelta();
-      pose(second);
-      changed = true;
-    }
-    if (!changed || lost) return; // nothing moved, so leave the graphics card alone
-    changed = false;
-    draw();
-    still.hidden = true;
-    renderer.domElement.style.visibility = "";
-    holder.dataset.ready = "yes";
-  });
-
-  holder.append(renderer.domElement);
-}
-
-start().catch(console.error); // the picture stays
+};
+requestAnimationFrame(() => setTimeout(start));

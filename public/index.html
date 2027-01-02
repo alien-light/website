@@ -2,110 +2,1177 @@
 <html lang="en-AU">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Alien Light</title>
-    <meta name="description" content="Coming soon..." />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Alien Light controls a PC's lights, with colours that show what the PC is doing."
+    />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/martian-mono.woff2" as="font" type="font/woff2" crossorigin />
     <style>
+      @font-face {
+        font-family: "Martian Mono";
+        font-weight: 200 700;
+        font-stretch: 75% 112.5%;
+        font-display: swap;
+        src: url(/martian-mono.woff2) format("woff2");
+      }
+
       :root {
         color-scheme: dark;
-        background: #0b0e14;
-        color: #9aa4b2;
-        font:
-          0.875rem/1.4 system-ui,
-          sans-serif;
+        --paper: #090a1c;
+        --ink: #eceefe;
+        --soft: #b9bedd;
+        --line: #2d3055;
+      }
+
+      *,
+      ::before,
+      ::after {
+        box-sizing: border-box;
+      }
+      html {
+        -webkit-text-size-adjust: 100%;
       }
       body {
-        display: grid;
-        grid-template-rows: auto 1fr auto;
-        height: 100dvh;
         margin: 0;
-      }
-      header {
-        padding: 1.5rem 1rem 0;
-        text-align: center;
+        overflow-x: clip;
+        background: var(--paper);
+        color: var(--soft);
+        font:
+          350 15px/1.75 "Martian Mono",
+          ui-monospace,
+          monospace;
+        font-stretch: 87.5%;
       }
       h1,
-      p {
+      h2,
+      h3,
+      p,
+      ul,
+      ol,
+      dl,
+      dd,
+      pre {
         margin: 0;
+        padding: 0;
       }
-      h1 {
-        color: #eef1f6;
-        font-size: 1.75rem;
-        font-weight: 600;
-        line-height: 1.2;
+      ul,
+      ol {
+        list-style: none;
       }
-      p {
-        font-size: 1rem;
+      h2,
+      h3 {
+        color: var(--ink);
+        font-weight: 400;
+        text-wrap: balance;
       }
-      header p {
-        margin-top: 0.25rem;
+      a {
+        color: inherit;
+        text-underline-offset: 0.3em;
+        text-decoration-thickness: 1px;
       }
-      #scene {
+      a:hover {
+        color: var(--ink);
+      }
+      button {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      code,
+      pre {
+        font: inherit;
+        overflow-wrap: anywhere;
+      }
+      svg {
+        display: block;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      :focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 4px;
+      }
+      .unseen {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      .skip {
+        position: absolute;
+        left: 8px;
+        top: -80px;
+        z-index: 9;
+        padding: 12px 16px;
+        background: #fff;
+        color: #000;
+      }
+      .skip:focus {
+        top: 8px;
+      }
+
+      /* The first screen: the alien, its menu and two buttons */
+      main {
+        --tall: 100svh;
+        --radius: min(var(--tall) * 0.42, 30vw);
+        --middle: calc(var(--tall) * 0.49);
+      }
+      .hero {
         position: relative;
-        min-height: 0;
+        height: var(--tall);
         overflow: hidden;
       }
-      #still,
-      canvas {
+      /* The glyphs behind an open page. It's empty until then, and takes no room in the plain page. */
+      .field {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+      }
+      /* A picture of the alien until the live one is drawn, in the same place: place() in scene.js does the same sums */
+      #still {
+        position: absolute;
+        left: 50%;
+        top: var(--middle);
+        width: calc(var(--radius) * 2.3);
+        height: auto;
+        translate: -50% -50%;
+        mask: radial-gradient(closest-side, #000 88%, transparent);
+      }
+      .hero canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+      }
+      /* The bottom fades out. A mask on the canvas would do it too, but costs another copy of the whole screen. */
+      .hero::after {
+        content: "";
+        position: absolute;
+        inset: 86% 0 0;
+        background: linear-gradient(transparent, var(--paper));
+        pointer-events: none;
+      }
+      .drawn canvas {
+        opacity: 1;
+        transition: opacity 0.5s;
+      }
+      .drawn #still {
+        opacity: 0;
+        transition: opacity 0s 0.5s;
+      }
+      .held :is(.tools, #menu) {
+        visibility: hidden;
+      }
+      .tools {
+        position: absolute;
+        top: 14px;
+        right: clamp(10px, 2.3vw, 34px);
+        z-index: 2;
+        zoom: var(--zoom); /* larger on a very large screen, like the pages */
+        display: flex;
+        gap: 4px;
+        color: var(--ink);
+        font-size: 14px;
+      }
+      .tools button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        min-width: 44px;
+        height: 44px;
+        border-radius: 22px;
+      }
+      .tools #open {
+        padding: 0 14px 0 11px;
+      }
+      .tools button:hover {
+        color: #fff;
+      }
+      .tools svg {
+        width: 22px;
+        stroke-width: 1.6;
+      }
+      .stopped,
+      .opened,
+      .paused .playing,
+      [aria-expanded="true"] .closed {
+        display: none;
+      }
+      .paused .stopped,
+      [aria-expanded="true"] .opened {
+        display: inline;
+      }
+
+      #menu {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        overflow: hidden;
+        pointer-events: none;
+      }
+
+      /* An item is an almond like the alien's eyes. almond.js gives its outline to .body, which is cut to it, and to .rim, which draws it.
+   .mark is a line around it while it has the keyboard focus. --glow is the heat of the alien near it, and --tilt is how its dot leans. */
+      #menu :is(a, button) {
+        position: absolute;
+        left: 0;
+        top: 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 46px;
+        padding: 0 31px 0 25px;
+        border-radius: 12px;
+        color: var(--ink);
+        text-decoration: none;
+        white-space: nowrap;
+        opacity: 0;
+        touch-action: pan-y;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        will-change: transform;
+      }
+      #menu .live {
+        pointer-events: auto;
+      }
+      #menu :is(.mark, .glow, .body, .rim) {
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+      }
+      #menu .body {
+        background: rgb(9 10 28 / 0.86);
+      }
+      #menu :is(.mark, .rim) {
+        width: 100%;
+        height: 100%;
+        stroke: #3d437f;
+        stroke-width: 1.5;
+      }
+      #menu .mark {
+        overflow: visible;
+        stroke: #fff;
+        stroke-width: 12;
+        opacity: 0;
+      }
+      #menu .mark :last-child {
+        stroke: var(--paper);
+        stroke-width: 7;
+      }
+      .single #menu :focus-visible {
+        outline: none;
+
+        & .mark {
+          opacity: 1;
+        }
+      }
+
+      /* The light in front of the name */
+      #menu :is(a, button)::before {
+        content: "";
+        flex: none;
+        width: 8px;
+        height: 8px;
+        margin: 4px;
+        border-radius: 50%;
+        background: var(--glow);
+        box-shadow: 0 0 10px 2px var(--glow);
+        rotate: var(--tilt);
+        transition:
+          width 0.2s,
+          height 0.2s,
+          margin 0.2s,
+          border-radius 0.2s;
+      }
+      /* A beam to the head */
+      #menu :is(a, button)::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: -26px;
+        width: 24px;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, var(--glow));
+      }
+      #menu li:nth-child(-n + 3) > ::after {
+        left: auto;
+        right: -26px;
+        scale: -1 1;
+      }
+
+      /* In use, an item turns to chrome with the alien's light inside, and its dot opens into an eye */
+      #menu :is(a, button):is(.near, :focus-visible, :active, [aria-pressed="true"], [aria-current]) {
+        color: #fff;
+        text-shadow: 0 0 14px rgb(255 255 255 / 0.45);
+
+        & .glow {
+          filter: drop-shadow(0 0 11px var(--glow)) drop-shadow(0 6px 10px rgb(0 0 0 / 0.45));
+        }
+        & .rim {
+          stroke: url(#chrome);
+        }
+        & .body {
+          background:
+            linear-gradient(110deg, transparent 42%, rgb(255 255 255 / 0.5) 50%, transparent 58%) 130% 0 / 260% 100%
+              no-repeat,
+            linear-gradient(rgb(255 255 255 / 0.2), transparent 46%),
+            linear-gradient(100deg, color-mix(in srgb, var(--glow) 62%, var(--paper)), #160a26 72%);
+          animation: sheen 0.8s ease-out;
+        }
+        &::before {
+          width: 16px;
+          height: 16px;
+          margin: 0;
+          border-radius: 92% 8%;
+          background: radial-gradient(circle at 34% 30%, #fff, transparent 26%), var(--glow);
+          box-shadow: 0 0 14px 3px var(--glow);
+        }
+        &::after {
+          height: 2px;
+          background: linear-gradient(90deg, var(--glow), #fff, var(--glow)) 0 0 / 48px 100%;
+          animation: beam 0.7s linear infinite;
+        }
+      }
+      @keyframes sheen {
+        to {
+          background-position:
+            -40% 0,
+            0 0,
+            0 0;
+        }
+      }
+      @keyframes beam {
+        to {
+          background-position: -48px 0;
+        }
+      }
+
+      /* Pause stops the sheen and the beam too */
+      .paused #menu .body,
+      .paused #menu ::after {
+        animation: none !important;
+      }
+
+      /* Each letter fades in over its glyph, one after the other */
+      #menu i {
+        position: relative;
+        display: inline-block;
+        font-style: normal;
+      }
+      #menu i > * {
+        transition: opacity 0.3s calc(0.12s + var(--i) * 65ms);
+      }
+      #menu b {
+        font-weight: inherit;
+        opacity: 0;
+      }
+      #menu i svg {
+        position: absolute;
+        left: 0;
+        top: 50%;
+        width: 100%;
+        height: 14px;
+        margin-top: -7px;
+        overflow: visible;
+        stroke-width: 1.3;
+      }
+      #menu .words b {
+        opacity: 1;
+      }
+      #menu .words i svg {
+        opacity: 0;
+      }
+
+      /* What the menu opens, here down a plain page */
+      #panel > section {
+        max-width: 816px;
+        margin-inline: auto;
+        padding: clamp(72px, 11vw, 136px) 24px 0;
+      }
+      h2 {
+        margin-bottom: 20px;
+        font-size: clamp(23px, 2.9vw, 34px);
+        font-stretch: 80%;
+        line-height: 1.25;
+        letter-spacing: -0.035em;
+      }
+      section > p {
+        max-width: 70ch;
+      }
+      section > p + p {
+        margin-top: 1.1em;
+      }
+      pre {
+        margin-top: 20px;
+        padding: 14px 20px;
+        border-radius: 18px;
+        background: #11132b;
+        color: var(--ink);
+        font-size: 13px;
+        white-space: pre-wrap; /* a long command wraps, and still copies as one line */
+      }
+      dl {
+        margin: 20px 0 0;
+      }
+      dl div {
+        padding: 10px 0;
+        border-top: 1px solid var(--line);
+      }
+      dt {
+        color: var(--ink);
+      }
+      .action {
+        display: inline-grid;
+        place-items: center;
+        min-height: 50px;
+        margin-top: 32px;
+        padding: 0 28px;
+        border-radius: 99px;
+        background: var(--ink);
+        color: #10122a;
+        font-weight: 500;
+        text-decoration: none;
+      }
+      .action:hover {
+        background: #c5cbff;
+        color: #10122a;
+      }
+      h3 {
+        font-size: 16px;
+      }
+      /* The roadmap is a line down the page, with items on both sides. Items that share a date share its mark. */
+      ol li {
+        --thread: linear-gradient(#2a5cff, #2a5cff);
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 54px minmax(0, 1fr);
+        gap: 8px;
+        padding-bottom: 22px;
+        color: var(--ink);
+        line-height: 1.5;
+      }
+      ol li::before {
+        content: "";
+        position: absolute;
+        inset: 11px auto -11px calc(50% - 1px);
+        width: 2px;
+        background: var(--thread);
+      }
+      ol :is(time, span) {
+        position: relative; /* over the line */
+        grid-area: 1 / 2;
+        justify-self: center;
+        background: var(--paper);
+        color: var(--soft);
+        font-size: 13px;
+        text-align: center;
+      }
+      /* A light for each: blue when done, red for now, and not lit yet */
+      ol :is(time, span)::before {
+        content: "";
+        display: block;
+        width: 12px;
+        height: 12px;
+        margin: 5px auto 3px;
+        border: 1px solid #6c74c4;
+        border-radius: 92% 8%;
+        rotate: 45deg;
+      }
+      ol time::before {
+        border-color: #2a5cff;
+        background: #2a5cff;
+      }
+      ol .now::before {
+        border-color: #ff1f3a;
+        background: #ff1f3a;
+        box-shadow: 0 0 10px 1px #ff1f3a;
+      }
+      ol li:has(+ li > .now) {
+        --thread: linear-gradient(#2a5cff, #a020ff, #ff1f3a);
+      }
+      ol li:has(> .now) {
+        --thread: linear-gradient(#ff1f3a, #3d437f);
+      }
+      ol li:has(> .now) ~ li {
+        --thread: #3d437f;
+      }
+      ol li:has(> .now) ~ :last-child {
+        --thread: linear-gradient(#3d437f, transparent);
+      }
+      ol p {
+        grid-column: 1;
+        text-align: right;
+        text-wrap: balance;
+      }
+      ol p:nth-of-type(even),
+      ol li:nth-child(even of :not(:has(p + p))) p {
+        grid-column: 3;
+        text-align: left;
+      }
+      /* One line on all but the smallest phones. On a narrow one it reaches a little into the margin. */
+      @media (min-width: 360px) and (max-width: 900px) {
+        .whole {
+          justify-self: end;
+          letter-spacing: -0.035em;
+          white-space: nowrap;
+        }
+      }
+      #panel > :last-child {
+        padding-bottom: 56px;
+      }
+      /* Work in progress, with an eye that's half lit */
+      .wip {
+        margin-bottom: 12px;
+        color: #ff9aa8;
+        font-size: 13px;
+      }
+      /* Two columns, or one on a phone */
+      .tried {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+        column-gap: 24px;
+      }
+      .thanks {
+        max-width: none;
+        margin-top: 16px;
+        font-size: 13px;
+      }
+      section > h3 {
+        margin: 34px 0 10px;
+      }
+      section > ul li {
+        padding-left: 22px;
+        text-indent: -22px;
+      }
+      section > ul li::before {
+        content: "";
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        margin-right: 14px;
+        border-radius: 92% 8%;
+        background: #6c74c4;
+      }
+      section > ul + p,
+      section > :is(pre, dl, .controls) + p {
+        margin-top: 26px;
+      }
+      /* The voxel case, and its picture until it's drawn */
+      .view {
+        position: relative;
+        height: min(56svh, 640px);
+        margin: 26px auto 14px;
+        overflow: hidden;
+        border-radius: 48px 8px;
+        background: #0b0e14;
+      }
+      .view > * {
         position: absolute;
         inset: 0;
         display: block;
         width: 100%;
         height: 100%;
-      }
-      #still {
         object-fit: contain;
       }
-      #still[hidden] {
+      .view img[hidden] {
         display: none;
       }
-      canvas {
+      .view canvas {
         cursor: grab;
-        touch-action: none;
       }
-      canvas:active {
+      .view canvas:active {
         cursor: grabbing;
       }
-      :focus-visible {
-        outline: 2px solid #eef1f6;
-        outline-offset: -2px;
+      .view canvas:focus-visible {
+        border-radius: inherit;
+        outline-offset: -3px;
       }
-      a {
-        color: inherit;
-        text-decoration: none;
+      .message {
+        min-height: 3.5em; /* two lines, so nothing jumps when the words change */
+        color: var(--ink);
       }
-      a:hover,
-      a:focus-visible {
-        font-weight: 700;
+      .controls:not([hidden]),
+      .loading .controls {
+        display: grid;
+        gap: 10px;
+        margin-top: 12px;
       }
-      a:focus-visible {
-        position: relative; /* above the scene, which would cover the outline's top edge */
-        outline-offset: 2px;
+      .loading .controls[hidden] {
+        visibility: hidden; /* keeps its space */
       }
-      footer {
-        padding: 0 1rem 1.5rem;
-        text-align: center;
+      .controls div {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .controls button {
+        min-height: 44px;
+        padding: 0 16px;
+        border: 1px solid #6c74c4;
+        border-radius: 99px;
+        color: var(--ink);
+        font-size: 13px;
+      }
+      .controls button:is(:hover, [aria-pressed="true"]) {
+        background: #2b3570;
+      }
+      .movement {
+        min-width: 84px; /* as wide for Play as for Pause */
+      }
+      .controls p {
+        font-size: 13px;
+      }
+      /* A slow connection makes the browser fetch a lazy picture from far away, before scene.js can hide the panels.
+   So this keeps it back. It shows after all if that script never starts, and at once without JavaScript. */
+      @media (scripting: enabled) {
+        :root:not(.single) .view img {
+          animation: hold-back 10s !important;
+        }
+      }
+      @keyframes hold-back {
+        from,
+        to {
+          translate: 0 20000px; /* too far for any browser to fetch early, and hidden by its box */
+        }
+      }
+
+      /* The single view, once scene.js has started. The alien fills the screen, and a page is a box over it. The alien goes as
+   the page comes, and leaves its glyphs. Its menu and buttons stay above both, so .hero mustn't make a layer of its own. */
+      .single {
+        & main {
+          --top: max(10vh, 66px * var(--zoom)); /* below the buttons */
+          --side: 10vw;
+          --bottom: 10vh;
+          --strip: calc(54px * var(--zoom)); /* the top of the box, which X has to itself */
+        }
+        & .hero {
+          position: absolute;
+          inset: 0;
+          height: auto;
+        }
+        & .skip {
+          display: none;
+        }
+        & #panel {
+          position: fixed;
+          inset: var(--top) var(--side) var(--bottom);
+          container-type: size;
+          overflow: hidden auto;
+          overscroll-behavior: contain;
+          scrollbar-width: thin;
+          scrollbar-color: #3d437f transparent;
+          border: solid transparent;
+          border-width: var(--strip) 0 8px; /* words don't scroll into a border */
+          border-radius: 8px min(48px, 9vh);
+          background: rgb(9 10 28 / 0.94) border-box;
+          box-shadow: 0 0 0 1.5px #3d437f;
+          outline: none; /* it takes the focus as it opens */
+        }
+        & .closer {
+          position: fixed;
+          z-index: 1;
+          top: var(--top);
+          right: var(--side);
+          display: grid;
+          place-items: center;
+          width: var(--strip);
+          height: var(--strip);
+          border-radius: 50%;
+          color: var(--ink);
+
+          & svg {
+            width: 41%;
+            stroke-width: 1.6;
+          }
+        }
+        & :is(#panel, .closer) {
+          opacity: 0;
+          visibility: hidden;
+        }
+        & .paged :is(#panel, .closer) {
+          opacity: 1;
+          visibility: visible;
+        }
+        & .paged .hero :is(#still, canvas) {
+          opacity: 0;
+          scale: 1.2;
+        }
+        & .paged .hero::after {
+          opacity: 0;
+        }
+        & .gone .hero :is(#still, canvas),
+        & .gone .hero::after {
+          display: none;
+        }
+        & .hero.drawn:not(.paused) {
+          & canvas,
+          &::after {
+            transition:
+              opacity 0.5s,
+              scale 0.5s ease-in;
+            @starting-style {
+              opacity: 0; /* as it comes back from behind a page */
+              scale: 1.2;
+            }
+          }
+          & ~ :is(#panel, .closer) {
+            transition:
+              opacity 0.5s,
+              visibility 0s 0.5s;
+          }
+        }
+        & .paged .hero.drawn:not(.paused) ~ :is(#panel, .closer) {
+          transition: opacity 0.5s; /* visible at once, so that it can take the focus */
+        }
+        & .paged #menu :is(a, button)::after {
+          display: none; /* there's no head for a beam to reach */
+        }
+        & #panel > section {
+          zoom: var(--zoom); /* larger on a very large screen */
+          max-width: 720px;
+          padding: 0 clamp(14px, 4cqw, 24px) 20px;
+          scroll-margin-top: 200px; /* so that going to its address leaves the page at its top */
+          line-height: 1.7;
+
+          /* Closer together than in the plain page, so that About and Roadmap fit on a laptop */
+          & > h2 {
+            margin-bottom: 14px;
+          }
+          & > h3 {
+            margin: 24px 0 8px;
+          }
+          & > :is(pre, dl) {
+            margin-top: 15px;
+          }
+          & dl div {
+            padding: 7px 0;
+          }
+          & ol li {
+            padding-bottom: 15px;
+          }
+          & > .action {
+            margin-top: 22px;
+          }
+        }
+      }
+      @media (max-width: 900px) {
+        .single main {
+          --top: 62px;
+          --side: 10px;
+          --bottom: 10px;
+        }
+      }
+
+      /* The voxel case fills its box, with its words over its left side, or above and below it in an upright box */
+      .single #panel:has(> #voxel-case:not([hidden])) {
+        border-width: 0;
+      }
+      .single #panel > #voxel-case:not([hidden]) {
+        --words: calc(390px * var(--zoom)); /* the room they need */
+        position: absolute;
+        inset: 0;
+        isolation: isolate;
+        zoom: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        max-width: none;
+        padding: 0 16px 0 max(clamp(16px, 2.3cqw, 34px), 50cqw - 42cqh - var(--words)); /* close to the case in a wide box */
+        background: #0b0e14; /* as in voxel-case.js */
+        pointer-events: none; /* a drag between the words turns the case */
+
+        & > :not(.view) {
+          zoom: var(--zoom);
+          max-width: 350px;
+        }
+        & > .message {
+          margin-top: 1.1em;
+        }
+        & > .view {
+          position: absolute;
+          inset: 0 0 0 max(0px, 2 * (var(--words) + 38cqh) - 100cqw); /* moves the case over when it would meet them */
+          z-index: -1;
+          height: auto;
+          margin: 0;
+          border-radius: 0;
+          background: none;
+        }
+        & :is(.view, button, a) {
+          pointer-events: auto;
+        }
+      }
+      @container (max-height: 540px) or ((max-aspect-ratio: 1.2) and (max-height: 640px)) {
+        .single #panel > #voxel-case:not([hidden]) {
+          --words: 285px;
+
+          & > h2 + p,
+          & .controls p {
+            display: none;
+          }
+          & > :not(.view) {
+            max-width: 262px;
+            margin-top: 5px;
+            margin-bottom: 0;
+          }
+          & > :is(p, h2) {
+            font-size: 13px;
+            line-height: 1.5;
+          }
+          & .controls,
+          & .controls div {
+            gap: 6px;
+          }
+          & .controls button {
+            min-height: 36px;
+            padding: 0 11px;
+            font-size: 12px;
+          }
+        }
+      }
+      @container (max-aspect-ratio: 1.2) {
+        .single #panel > #voxel-case:not([hidden]) {
+          padding-block: 16px;
+
+          & > :not(.view) {
+            max-width: none;
+          }
+          & > .view {
+            position: relative;
+            inset: 0;
+            flex: 1;
+            min-height: 0;
+            margin: 10px -16px;
+          }
+          & > :is(h2, p) {
+            margin: 0 0 6px;
+          }
+          & .controls p {
+            display: none;
+          }
+          & > :last-child {
+            margin-top: 12px;
+          }
+        }
+      }
+      /* Without the script, the menu is a plain row of links. It waits a second, so it doesn't flash up before the script. */
+      :root:not(.single) {
+        & :is(.hero canvas, .tools, li:has(> #demo), .rim) {
+          display: none;
+        }
+        & #menu {
+          inset: auto 24px 40px;
+          pointer-events: auto;
+          animation: appear 0.3s 1s backwards;
+        }
+        & #menu ul {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: center;
+          gap: 12px;
+        }
+        & #menu a {
+          position: static;
+          border: 1px solid #3d437f;
+          background: var(--paper);
+          opacity: 1;
+        }
+        & #menu a::before,
+        & #menu a::after {
+          display: none;
+        }
+      }
+      @keyframes appear {
+        from {
+          opacity: 0;
+        }
+      }
+
+      @media (max-width: 900px) {
+        main {
+          --radius: min(46vw, (var(--tall) - 150px) / 2);
+          --middle: calc(var(--tall) / 2 - 28px);
+        }
+        .hero {
+          touch-action: pan-y;
+        }
+        #menu :is(a, button)::after {
+          display: none;
+        }
+        .listing :is(#still, canvas) {
+          opacity: 0.3;
+        }
+      }
+      @media (max-width: 480px) {
+        .message {
+          min-height: 5.25em; /* three lines */
+        }
+        ol li {
+          grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr);
+          column-gap: 6px;
+          font-size: 14px;
+        }
+        pre {
+          margin-inline: -6px;
+          padding: 18px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        ::before,
+        ::after {
+          animation: none !important;
+          transition: none !important;
+        }
       }
     </style>
     <script type="module" src="/scene.js"></script>
   </head>
   <body>
-    <header>
-      <h1>Alien Light</h1>
-      <p>Coming soon...</p>
-    </header>
-    <main id="scene">
-      <img
-        id="still"
-        src="/scene-still.webp"
-        width="900"
-        height="1500"
-        alt="A chrome alien head with glowing eyes, floating above a see-through PC with lit fans"
-      />
+    <a class="skip" href="#panel">Skip to the content</a>
+    <main>
+      <canvas class="field" aria-hidden="true"></canvas>
+      <section class="hero">
+        <img
+          id="still"
+          src="/scene-still.webp"
+          width="870"
+          height="870"
+          fetchpriority="high"
+          alt="A chrome alien head with glowing eyes, covered in thousands of small invented glyphs"
+        />
+        <canvas aria-hidden="true"></canvas>
+        <h1 class="unseen">Alien Light</h1>
+        <div class="tools">
+          <button id="pause" type="button" aria-label="Pause movement">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path class="playing" d="M9 6v12M15 6v12" />
+              <path class="stopped" d="M9 6l9 6-9 6z" />
+            </svg>
+          </button>
+          <button id="open" type="button" aria-expanded="false" aria-controls="menu">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path class="closed" d="M5 8h14M5 16h14" />
+              <path class="opened" d="M6 6l12 12M18 6L6 18" /></svg
+            ><span>Menu</span>
+          </button>
+        </div>
+        <nav id="menu" aria-label="Site menu">
+          <ul>
+            <li><a href="#about">About</a></li>
+            <li><button id="demo" type="button" aria-pressed="false">Demo</button></li>
+            <li><a href="#voxel-case">Voxel case</a></li>
+            <li><a href="#docs">Docs</a></li>
+            <li><a href="#roadmap">Roadmap</a></li>
+            <li><a href="#devices">Devices</a></li>
+          </ul>
+        </nav>
+        <svg class="unseen" aria-hidden="true">
+          <linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1">
+            <stop stop-color="#fff" />
+            <stop offset=".42" stop-color="#8a95a6" />
+            <stop offset=".58" stop-color="#eef1f6" />
+            <stop offset="1" stop-color="#5b6475" />
+          </linearGradient>
+        </svg>
+        <p id="status" class="unseen" role="status"></p>
+      </section>
+
+      <div id="panel">
+        <section id="about">
+          <h2>It controls your PC’s lights</h2>
+          <p>
+            Alien Light controls a PC’s lights from what the PC is doing. Today that’s how hard it’s working, from blue
+            when idle to red at full load. With a position for each LED, the load climbs through the case. It’s early,
+            with no release yet.
+          </p>
+          <h3>Install it</h3>
+          <p>
+            You need Git, <a href="https://rustup.rs">Rust</a> 1.101 or later, and
+            <a href="https://openrgb.org">OpenRGB</a> 1.0 or later on the same PC. On OpenRGB’s SDK Server tab, choose
+            Start Server.
+          </p>
+          <pre>cargo install --locked --git https://github.com/alien-light/alien-light alien-light</pre>
+          <dl>
+            <div>
+              <dt><code>alien-light devices</code></dt>
+              <dd>Lists the devices OpenRGB has found.</dd>
+            </div>
+            <div>
+              <dt><code>alien-light run --device 'Example Fan Hub'</code></dt>
+              <dd>Changes that device’s lights. Write its name exactly as listed.</dd>
+            </div>
+          </dl>
+          <a class="action" href="https://github.com/alien-light/alien-light#run-it">Read every option</a>
+          <p class="thanks">
+            <a href="https://github.com/alien-light/alien-light">Alien Light</a> and
+            <a href="https://github.com/alien-light/website">this site</a> are open source, under GPL-3.0-or-later.
+            Thank you to <a href="https://openrgb.org">OpenRGB</a>’s developers,
+            <a href="https://awesome-humans.net">Awesome Humans</a> and the
+            <a href="https://heelr.dev">Australian Cattle Dog</a>.
+          </p>
+        </section>
+
+        <section id="voxel-case">
+          <h2>A case made of light</h2>
+          <p>A see-through case of 3,420 small lights, which show a wave, a ghost PC or an abduction.</p>
+          <div class="view">
+            <img
+              src="/voxel-case-still.webp"
+              width="930"
+              height="1200"
+              loading="lazy"
+              alt="A see-through case of small lights, with a wave lit across it, blue in its troughs and red on its crests"
+            />
+          </div>
+          <p class="message">A wave rolls through the case, blue in its troughs and red on its crests.</p>
+          <div class="controls" hidden>
+            <div role="group" aria-label="What the lights show">
+              <button type="button" data-show="wave">Wave</button>
+              <button type="button" data-show="ghost">Ghost PC</button>
+              <button type="button" data-show="abduction">Abduction</button>
+            </div>
+            <div>
+              <button class="movement" type="button">Pause</button>
+              <button class="shell" type="button" aria-pressed="false">Hide shell</button>
+              <button class="reset" type="button">Reset view</button>
+            </div>
+            <p>Drag to turn, scroll or pinch to zoom, right-drag or two fingers to move.</p>
+          </div>
+          <p><a href="/voxel-case">Open the case on its own page</a></p>
+        </section>
+
+        <section id="docs">
+          <p class="wip">Work in progress</p>
+          <h2>Guides we plan to write</h2>
+          <ul>
+            <li>Set up OpenRGB and see your first colours.</li>
+            <li>Write a layout, which says where your LEDs are.</li>
+            <li>Start Alien Light with the PC.</li>
+          </ul>
+          <p>Until then, the README covers everything it does today.</p>
+          <a class="action" href="https://github.com/alien-light/alien-light#readme">Read the README</a>
+        </section>
+
+        <section id="roadmap">
+          <h2>What’s done, and what’s coming</h2>
+          <ol>
+            <li>
+              <time datetime="2026-09-13">13 Sep 2026</time>
+              <p>The first plan</p>
+            </li>
+            <li>
+              <time datetime="2026-11-27">27 Nov</time>
+              <p>The chrome alien</p>
+            </li>
+            <li>
+              <time datetime="2026-12-28">28 Dec</time>
+              <p class="whole">alien-light.com</p>
+            </li>
+            <li>
+              <time datetime="2026-12-29">29 Dec</time>
+              <p>The case glows with load</p>
+            </li>
+            <li>
+              <time datetime="2026-12-30">30 Dec</time>
+              <p>Load rises through the case</p>
+              <p>Load sweeps through the case</p>
+            </li>
+            <li>
+              <span class="now">Now</span>
+              <p>Start with the PC</p>
+            </li>
+            <li>
+              <span>Next</span>
+              <p>Light from the screen</p>
+            </li>
+            <li>
+              <span>Later</span>
+              <p>Studio, a 3D editor</p>
+              <p>A PC inside a room</p>
+              <p>Profiles for work and games</p>
+              <p>Home Assistant</p>
+            </li>
+          </ol>
+          <a class="action" href="https://github.com/alien-light/alien-light/blob/main/roadmap.yaml"
+            >The full roadmap</a
+          >
+        </section>
+
+        <section id="devices">
+          <h2>Will it work with my RGB devices?</h2>
+          <p>
+            It should, if <a href="https://openrgb.org/devices_1.1.html">OpenRGB supports them</a> and can set a colour
+            on each LED. For now, Alien Light reaches them only through OpenRGB. One that takes a single colour for all
+            its LEDs, or only plays its own effects, won’t work.
+          </p>
+          <h3>Check yours</h3>
+          <p>Start OpenRGB’s server, then run these.</p>
+          <dl>
+            <div>
+              <dt><code>alien-light devices</code></dt>
+              <dd>
+                Lists your devices by their exact names, and changes nothing. If one has no LEDs, set how many it has in
+                OpenRGB.
+              </dd>
+            </div>
+            <div>
+              <dt><code>alien-light run --device 'Example Fan Hub' --simulate-load rise</code></dt>
+              <dd>
+                Changes that device’s lights, from blue to red and back. Ctrl+C stops it, and leaves them blue and not
+                as they were.
+              </dd>
+            </div>
+          </dl>
+          <h3>Tried so far</h3>
+          <p>On Linux, through OpenRGB. Others may work. Windows is untried.</p>
+          <dl class="tried">
+            <div>
+              <dt>Fans</dt>
+              <dd>Lian Li Uni Hub SL-Infinity, with its fans</dd>
+            </div>
+            <div>
+              <dt>CPU cooler</dt>
+              <dd>EK Nucleus AIO CR240 Lux D-RGB, its pump’s ring, through the motherboard</dd>
+            </div>
+            <div>
+              <dt>Motherboard</dt>
+              <dd>Gigabyte Z790 EAGLE AX</dd>
+            </div>
+            <div>
+              <dt>Memory</dt>
+              <dd>Corsair Dominator Platinum RGB DDR5</dd>
+            </div>
+            <div>
+              <dt>Graphics card</dt>
+              <dd>ASUS TUF GeForce RTX 5070 Ti</dd>
+            </div>
+            <div>
+              <dt>Cable</dt>
+              <dd>Lian Li Strimer L Connect, 24-pin</dd>
+            </div>
+          </dl>
+          <h3>Add your own</h3>
+          <p class="wip">Work in progress</p>
+          <p>
+            A guide to adding a device is planned, with where its LEDs sit and a 3D model of it. Until then,
+            <a href="https://github.com/alien-light/alien-light/issues/new">open an issue</a> to say which device you
+            tried and how it went, even if it didn’t work.
+          </p>
+        </section>
+      </div>
     </main>
-    <footer>
-      <p><a href="/voxel-case">Alien is beautiful</a></p>
-    </footer>
   </body>
 </html>
