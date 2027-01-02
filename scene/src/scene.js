@@ -14,7 +14,8 @@ import { createPanels } from "./home/panels.js";
 const hero = document.querySelector(".hero"),
   main = hero.parentElement,
   canvas = hero.querySelector("canvas"),
-  pause = hero.querySelector("#pause");
+  pause = hero.querySelector("#pause"),
+  demoButton = hero.querySelector("#demo");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const fixedSecond = new URLSearchParams(location.search).get("t"); // ?t=2 holds one moment with no menu, for checking
 const scene = {
@@ -46,7 +47,7 @@ const wake = () => {
 fillBands();
 const menu = createMenu(hero, wake),
   blink = createBlink(scene),
-  demo = createDemo(hero.querySelector("#demo"), hero.querySelector("#status"), wake),
+  demo = createDemo(demoButton, hero.querySelector("#status"), wake),
   showcase = createCase(
     document.querySelector("#voxel-case"),
     hero.querySelector("#status"),
@@ -57,6 +58,12 @@ const menu = createMenu(hero, wake),
     menu.attend(link);
     showcase.show(link?.hash === "#voxel-case");
   });
+// The demo shows on the alien, which holds still behind the voxel case, so starting the demo closes the case
+demoButton.addEventListener("click", () => {
+  if (!demo.running || !showcase.open) return;
+  panels.close();
+  demoButton.focus({ preventScroll: true }); // closing a panel moves the focus to its own item
+});
 const redraw = () => {
   stale = true;
   wake();
