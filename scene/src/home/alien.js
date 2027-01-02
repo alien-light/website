@@ -145,6 +145,12 @@ export const createAlien = async (canvas, changed, anyway) => {
     texture(1, drawSheet((sheetTile = tile)));
   };
 
+  // Gives back the canvas's memory until the next resize
+  const rest = () => {
+    size = null;
+    canvas.width = canvas.height = 1;
+  };
+
   const use = ({ program, at }, { time, heat, aim }) => {
     gl.useProgram(program);
     gl.uniform3f(at.head, place.x, size.height - place.y, place.radius);
@@ -224,5 +230,5 @@ export const createAlien = async (canvas, changed, anyway) => {
     changed();
   });
   start();
-  return { resize, draw };
+  return { resize, rest, draw };
 };

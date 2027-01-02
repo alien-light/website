@@ -11,12 +11,7 @@ const WORDS = 3,
   FAREWELL = 1.5; // seconds of stillness before the words go, and then the glyphs
 const LEVELS = [-0.62, -0.04, 0.5]; // how far down the head each row sits, from crown (-1) to chin (1)
 const OUTLINE = [0, 0.62, 0.82, 0.93, 0.96, 0.94, 0.86, 0.76, 0.64, 0.45, 0.1]; // half the head's width, from crown to chin
-const TURNED = [0.25, 0.18, 0.04]; // how much further each row of the head reaches on the side it turns to, for each radian
-const MOST = 0.7; // the furthest it turns to look at the cursor
 const TALL = 23; // half an item's height
-const GAP = 34, // from the head to an item, which holds its line
-  DRIFT = 3; // how far an item floats to each side
-export const MARGIN = 24; // clear space at the window's edge, and at a panel
 
 const halfWidth = (level) => {
   const at = (level + 1) * 5,
@@ -48,7 +43,6 @@ export const createMenu = (hero, wake) => {
       index,
       side: index < 3 ? -1 : 1,
       level: LEVELS[index % 3],
-      turned: TURNED[index % 3],
       shown: 0,
       warmth: 0,
     };
@@ -61,7 +55,8 @@ export const createMenu = (hero, wake) => {
     pointer = null,
     open = false,
     held = false,
-    beside = false, // a panel is open beside the alien
+    paged = false, // a page is open over the alien
+    shade = 1, // 0 hides every item, behind a page
     rest = 0;
   let turn = 1,
     goal = 1,
@@ -94,8 +89,8 @@ export const createMenu = (hero, wake) => {
       rows = count / columns;
     return {
       x: stage.width / 2 + (Math.floor(index / rows) - (columns - 1) / 2) * 190,
-      y: stage.height / 2 + ((index % rows) - (rows - 1) / 2) * 56,
-      scale: 1,
+      y: stage.height / 2 + ((index % rows) - (rows - 1) / 2) * 56 * stage.zoom,
+      scale: stage.zoom,
       opacity: 1,
       words: true,
       lean: 0,
@@ -106,32 +101,33 @@ export const createMenu = (hero, wake) => {
     const a = wrap(index - turn) * angle,
       depth = Math.cos(a),
       scale = 0.72 + 0.28 * Math.max(0, depth),
-      room = Math.max(0, stage.room / 2 - stage.margin - (width * scale) / 2);
+      room = Math.max(0, stage.width / 2 - 6 - (width * scale) / 2);
     return {
       x: stage.x + clamp(Math.sin(a) * stage.ring, -room, room),
       y:
         stage.y +
         stage.radius +
-        stage.drop -
-        Math.max(stage.rise, stage.radius * 0.42) * (1 - depth) +
+        30 -
+        Math.max(90, stage.radius * 0.42) * (1 - depth) +
         Math.sin(time * 1.1 + index * 1.7) * 2.5,
       scale,
       opacity: clamp((depth - 0.1) / 0.35) * veil,
-      words: (depth > 0.9 || beside) && veil > 0.6 && rest < WORDS + 2,
+      words: depth > 0.9 && veil > 0.6 && rest < WORDS + 2,
       lean: -clamp(Math.sin(a) * 1.16, -1, 1),
     };
   };
 
-  const reach = ({ level, turned }, turn) => halfWidth(level) + turned * Math.max(0, turn);
-
-  const float = ({ index, side, level, turned, width, shown }, time, yaw, lift, kept) => ({
-    x:
+  const float = ({ index, side, level, width, shown }, time, yaw, lift, kept) => ({
+    x: clamp(
       stage.x +
-      side *
-        (reach({ level, turned }, -side * yaw) * stage.radius + (GAP + width / 2 - (1 - shown) * 30) * stage.zoom) +
-      Math.sin(time * 0.7 + index * 2.1) * DRIFT,
+        side * (halfWidth(level) * stage.radius + (34 + width / 2 - (1 - shown) * 30) * stage.zoom) +
+        yaw * stage.radius * 0.03 +
+        Math.sin(time * 0.7 + index * 2.1) * 3,
+      (width / 2 + 10) * stage.zoom,
+      stage.width - (width / 2 + 10) * stage.zoom,
+    ),
     y: stage.y + (level + lift * 0.04) * stage.radius + Math.sin(time * 0.9 + index * 1.7) * 5,
-    scale: stage.zoom, // in step with the panel on a very large screen
+    scale: stage.zoom, // in step with the pages on a very large screen
     opacity: shown,
     words: shown > 0.85 && (rest < WORDS || kept),
     lean: -side,
@@ -165,7 +161,7 @@ export const createMenu = (hero, wake) => {
         cooling -= dt;
         motion.awake = true;
       }
-      const still = moving && !beside && !swipe && !pointer?.touch && !open && !focused && !hovered && turn === goal;
+      const still = moving && !paged && !swipe && !pointer?.touch && !open && !focused && !hovered && turn === goal;
       rest = still ? rest + dt : 0;
       const gone = rest > WORDS + 2 + FAREWELL;
       veil = ease(veil, gone ? 0 : 1, gone ? 5 : 7, dt);
@@ -174,11 +170,12 @@ export const createMenu = (hero, wake) => {
         rest = 0;
       }
     } else {
-      rest = moving ? rest + dt : 0;
+      rest = moving && !paged ? rest + dt : 0;
       if (rest > WORDS + FAREWELL) held = false;
     }
+    shade = ease(shade, +(!paged || open), 9, dt);
     for (const item of items) {
-      const kept = open || beside || focused || item === hovered;
+      const kept = open || focused || item === hovered;
       if (!phone) {
         const wanted = kept
           ? 1
@@ -191,11 +188,10 @@ export const createMenu = (hero, wake) => {
                 : 0;
         item.shown = ease(item.shown, wanted, wanted > item.shown ? 11 : 3.5, dt);
       }
-      paint(
-        item,
-        phone ? (open ? list(item) : ring(item, time)) : float(item, time, yaw, lift, kept),
-        !!hovered && !pointer.touch && item === hovered,
-      );
+      const spot =
+        open && (phone || paged) ? list(item) : phone ? ring(item, time) : float(item, time, yaw, lift, kept);
+      spot.opacity *= shade;
+      paint(item, spot, !!hovered && !pointer.touch && item === hovered);
     }
     return feel(focused);
   };
@@ -238,12 +234,14 @@ export const createMenu = (hero, wake) => {
     });
 
   const setOpen = (value) => {
+    if (open && !value && paged) shade = 0; // the list goes at once, and the page is back
     open = value;
     held = false;
     rest = 0;
     opener.setAttribute("aria-expanded", open);
     opener.querySelector("span").textContent = open ? "Close" : "Menu";
     hero.classList.toggle("listing", open);
+    nav.inert = paged && !open;
     undoable(shut, open);
     wake();
   };
@@ -280,7 +278,7 @@ export const createMenu = (hero, wake) => {
     if (e.pointerType === "touch") {
       pointer = locate(e);
       // There is no cursor to bring near, so a tap on the alien shows the menu, and a tap beside it hides it
-      if (!stage.phone && !control && !beside) held = !held && fromHead(pointer) < stage.radius * 0.1;
+      if (!stage.phone && !control) held = !held && fromHead(pointer) < stage.radius * 0.1;
     }
     if (stage.phone && !open && !e.button && !hero.querySelector(".tools").contains(control))
       swipe = { id: e.pointerId, start: e.clientX, from: turn, x: e.clientX, time: e.timeStamp, speed: 0, spin: 0 };
@@ -330,7 +328,7 @@ export const createMenu = (hero, wake) => {
     "click",
     (e) => {
       const item = items.find(({ el }) => el.contains(e.target));
-      if (!item || !stage.phone) return;
+      if (!item || !(stage.phone || paged)) return;
       if (open) setOpen(false);
       else if (e.detail && e.pointerType !== "" && (swiped || item !== front())) {
         e.preventDefault();
@@ -346,50 +344,25 @@ export const createMenu = (hero, wake) => {
     true,
   );
 
-  // How far the items on one side reach from the middle of a head of this radius, however far it turns
-  const extent = (side, radius, zoom) =>
-    Math.max(
-      ...items
-        .filter((item) => item.side === side)
-        .map((item) => reach(item, MOST) * radius + (GAP + item.width) * zoom + DRIFT),
-    );
-
   return {
     step,
     tint,
-    extent,
-    // The largest head that leaves room for the items on both sides of it
-    fit(room, zoom) {
-      const at = (radius) => extent(-1, radius, zoom) + extent(1, radius, zoom);
-      let low = 0,
-        high = room / 2;
-      for (let i = 0; i < 12; i++) {
-        const middle = (low + high) / 2;
-        if (at(middle) > room) high = middle;
-        else low = middle;
-      }
-      return low;
-    },
-    measure() {
-      for (const item of items) item.width = item.el.offsetWidth;
-    },
     get pointer() {
       return pointer;
     },
     get swipe() {
       return swiped && swipe;
     },
-    // Words stay on show beside an open panel, with its item at the front of the ring
+    // Behind a page the menu is hidden until it's opened as a list. The page's item waits at the front of the ring.
     attend(link) {
-      beside = !!link;
+      paged = !!link;
       setOpen(false);
       const item = items.find(({ el }) => el === link);
       if (item) bring(item);
     },
-    // A click on the alien itself, not on an item and not at the end of a swipe
-    onAlien: (e) => !(open && stage.phone) && !swiped && !e.target.closest("a, button") && fromHead(locate(e)) === 0,
     resize(next) {
       stage = next;
+      for (const item of items) item.width = item.el.offsetWidth;
     },
   };
 };

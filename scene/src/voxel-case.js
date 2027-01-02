@@ -1,6 +1,6 @@
 // Shows the voxel case in three.js, with its 3,420 LEDs moving.
 // The case and its hardware come from the Blender model. The LEDs are drawn here, so they can change.
-// A page calls mountCase to put it in an element. The home page does that in its panel, and /voxel-case at the end of this file.
+// A page calls mountCase to put it in an element. The home page does that on its Voxel case page, and /voxel-case at the end of this file.
 import {
   AdditiveBlending,
   Box3,
@@ -167,11 +167,11 @@ function corners(box) {
  * Put the case in `root`, which holds its .view with a picture, its .message and its .controls.
  * The page owns whether it moves: `toggle` is called when someone asks to pause or play, and the page answers with setMoving.
  * `signal` takes the case out again and frees its graphics memory, even while it's still loading.
- * `second` holds one moment. `scrolls` is for a page that scrolls: a swipe up or down and a plain wheel move the page instead.
+ * `second` holds one moment.
  */
 export async function mountCase(
   root,
-  { signal = new AbortController().signal, moving, toggle, show: first, second: fixedSecond = null, scrolls = false },
+  { signal = new AbortController().signal, moving, toggle, show: first, second: fixedSecond = null },
 ) {
   const find = (selector) => root.querySelector(selector);
   const holder = find(".view");
@@ -274,7 +274,7 @@ export async function mountCase(
 
   let changed = true;
   const resize = () => {
-    const { width, height } = holder.getBoundingClientRect(); // counts the home page's zoom, which clientWidth doesn't
+    const { clientWidth: width, clientHeight: height } = holder;
     if (!width || !height) return;
     const ratio = densityFor(width, height);
     renderer.setPixelRatio(ratio);
@@ -295,11 +295,6 @@ export async function mountCase(
     "aria-label",
     "A see-through case of 3,420 small lights on ten clear films, with its hardware in the base. Arrow keys turn it, plus and minus zoom, and Space pauses or plays the movement.",
   );
-  if (scrolls) {
-    picture.style.touchAction = "pan-y"; // the browser scrolls for a swipe up or down, and leaves the rest to the case
-    const passOn = (event) => event.ctrlKey || event.metaKey || event.stopPropagation(); // a trackpad's pinch has ctrlKey too
-    holder.addEventListener("wheel", passOn, { capture: true, passive: true, signal });
-  }
   picture.addEventListener("keydown", (event) => {
     if (event.ctrlKey || event.altKey || event.metaKey) return; // the browser's own shortcuts, such as Ctrl and plus
     const step = 0.12;

@@ -4,7 +4,10 @@
     <meta charset="utf-8" />
     <title>Alien Light</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Alien Light controls a PC's lights, with colours that show what the PC is doing." />
+    <meta
+      name="description"
+      content="Alien Light controls a PC's lights, with colours that show what the PC is doing."
+    />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="/martian-mono.woff2" as="font" type="font/woff2" crossorigin />
     <style>
@@ -123,18 +126,16 @@
         --tall: 100svh;
         --radius: min(var(--tall) * 0.42, 30vw);
         --middle: calc(var(--tall) * 0.49);
-        --centre: 50%;
       }
       .hero {
         position: relative;
         height: var(--tall);
         overflow: hidden;
-        isolation: isolate;
       }
       /* A picture of the alien until the live one is drawn, in the same place: place() in scene.js does the same sums */
       #still {
         position: absolute;
-        left: var(--centre);
+        left: 50%;
         top: var(--middle);
         width: calc(var(--radius) * 2.3);
         height: auto;
@@ -380,7 +381,7 @@
         margin-inline: auto;
         padding: clamp(72px, 11vw, 136px) 24px 0;
       }
-      .closer {
+      .tools [hidden] {
         display: none;
       }
       .band {
@@ -586,11 +587,11 @@
         }
       }
 
-      /* The single view, once scene.js has started. It fills the screen, and a panel opens beside the alien, or below it on a phone.
-   scene.js sets --left and --top, which are the corner of the space a panel has. */
+      /* The single view, once scene.js has started. The alien fills the screen, and a page covers it: the alien goes
+   as the page comes, and its menu and buttons stay above both. So .hero mustn't make a layer of its own. */
       .single {
         & .hero {
-          position: fixed;
+          position: absolute;
           inset: 0;
           height: auto;
         }
@@ -598,60 +599,153 @@
           display: none;
         }
         & #panel {
-          --edge: 34px;
           position: fixed;
-          inset: var(--top) var(--edge) var(--edge) calc(var(--left) / var(--zoom));
-          zoom: var(--zoom); /* larger on a very large screen */
-          height: fit-content;
-          max-height: calc(100% - var(--top) - var(--edge));
-          max-width: 600px;
-          margin-block: auto;
+          inset: 66px 0 0; /* below the buttons, so that no words pass under them */
           overflow: hidden auto;
           overscroll-behavior: contain;
           scrollbar-width: thin;
           scrollbar-color: #3d437f transparent;
-          padding: 40px;
-          border: 1.5px solid #3d437f;
-          border-radius: 72px 10px;
-          background: rgb(9 10 28 / 0.92);
-          outline-offset: -5px;
+          outline: none; /* it takes the focus as it opens, and fills the screen */
           opacity: 0;
-          translate: var(--away); /* scene.js slides it in beside the alien */
+          visibility: hidden;
         }
-        & #panel.open {
+        & .paged #panel {
           opacity: 1;
+          visibility: visible;
         }
-        & .hero.drawn:not(.paused) ~ #panel {
-          transition: opacity 0.3s;
+        & .paged .listing ~ #panel {
+          visibility: hidden; /* the Menu list covers a page until it closes */
+        }
+        & .paged .hero :is(#still, canvas) {
+          opacity: 0;
+          scale: 1.2;
+        }
+        & .paged .hero::after {
+          opacity: 0;
+        }
+        & .gone .hero :is(#still, canvas),
+        & .gone .hero::after {
+          display: none;
+        }
+        & .hero.drawn:not(.paused) {
+          & canvas,
+          &::after {
+            transition:
+              opacity 0.5s,
+              scale 0.5s ease-in;
+          }
+          & ~ #panel {
+            transition:
+              opacity 0.5s,
+              visibility 0s 0.5s;
+          }
+        }
+        & .paged .hero.drawn:not(.paused) ~ #panel {
+          transition: opacity 0.5s; /* visible at once, so that it can take the focus */
+        }
+        & .listing .closer {
+          visibility: hidden; /* the list has its own */
+        }
+        & .listing #menu :is(a, button)::after {
+          display: none; /* there's no head for a beam to reach */
         }
         & #panel > section {
-          max-width: none;
-          padding: 0;
-          scroll-margin-top: 200px; /* so that going to its address leaves the panel at its top */
+          zoom: var(--zoom); /* larger on a very large screen */
+          max-width: 720px;
+          padding: 10px 24px 72px;
+          scroll-margin-top: 200px; /* so that going to its address leaves the page at its top */
         }
-        & .band {
-          margin-right: 60px;
+      }
+
+      /* The voxel case has the whole screen, with its words over its left side, or above and below it on an upright screen */
+      .single #panel > #voxel-case:not([hidden]) {
+        --words: calc(390px * var(--zoom)); /* the room they need */
+        position: fixed;
+        inset: 0;
+        zoom: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        max-width: none;
+        padding: 0 16px 0 max(clamp(16px, 2.3vw, 34px), 50vw - 42vh - var(--words)); /* close to the case on a wide screen */
+        background: #0b0e14; /* as in voxel-case.js */
+        pointer-events: none; /* a drag between the words turns the case */
+
+        & > :not(.view) {
+          zoom: var(--zoom);
+          max-width: 350px;
         }
-        & .view {
-          height: clamp(240px, 38svh, 640px); /* leaves room for its buttons */
+        & > .message {
+          margin-top: 1.1em;
         }
-        & .closer {
-          position: sticky;
-          top: -18px;
-          z-index: 1;
-          float: right;
-          display: grid;
-          place-items: center;
-          width: 44px;
-          height: 44px;
-          margin: -18px -18px 0 0;
-          border-radius: 50%;
-          background: var(--paper);
-          color: var(--ink);
+        & > .view {
+          position: absolute;
+          inset: 0 0 0 max(0px, 2 * (var(--words) + 38vh) - 100vw); /* moves the case over when it would meet them */
+          z-index: -1;
+          height: auto;
+          margin: 0;
+          border-radius: 0;
+          background: none;
         }
-        & .closer svg {
-          width: 22px;
-          stroke-width: 1.6;
+        & :is(.view, button, a) {
+          pointer-events: auto;
+        }
+      }
+      @media (max-height: 560px), (max-aspect-ratio: 1) and (max-height: 700px) {
+        .single #panel > #voxel-case:not([hidden]) {
+          --words: 285px;
+
+          & > .band,
+          & > h2 + p,
+          & .controls p {
+            display: none;
+          }
+          & > :not(.view) {
+            max-width: 262px;
+            margin-top: 8px;
+            margin-bottom: 0;
+          }
+          & > :is(p, h2) {
+            font-size: 13px;
+            line-height: 1.5;
+          }
+          & .controls,
+          & .controls div {
+            gap: 6px;
+          }
+          & .controls button {
+            min-height: 36px;
+            padding: 0 11px;
+            font-size: 12px;
+          }
+        }
+      }
+      @media (max-aspect-ratio: 1) {
+        .single #panel > #voxel-case:not([hidden]) {
+          padding-block: 72px 16px;
+
+          & > :not(.view) {
+            max-width: none;
+          }
+          & > .view {
+            position: relative;
+            inset: 0;
+            flex: 1;
+            min-height: 0;
+            margin: 10px -16px;
+          }
+          & > .band {
+            display: none;
+          }
+          & > :is(h2, p) {
+            margin: 0 0 6px;
+          }
+          & .controls p {
+            display: none;
+          }
+          & > :last-child {
+            margin-top: 12px;
+          }
         }
       }
       /* Without the script, the menu is a plain row of links. It waits a second, so it doesn't flash up before the script. */
@@ -687,22 +781,7 @@
         }
       }
 
-      @media (width < 1280px) {
-        .single #panel {
-          --edge: 10px;
-          max-width: 640px;
-          margin: 0 auto;
-          padding: 26px 22px;
-          border-radius: 44px 8px;
-        }
-        .single .closer {
-          top: -16px;
-          margin: -16px -12px 0 0;
-        }
-        /* The Menu list covers a panel until it closes */
-        .single .listing ~ #panel {
-          visibility: hidden;
-        }
+      @media (max-width: 900px) {
         main {
           --radius: min(46vw, (var(--tall) - 150px) / 2);
           --middle: calc(var(--tall) / 2 - 28px);
@@ -900,7 +979,7 @@ Colour:  #a020ff</pre>
               <button class="shell" type="button" aria-pressed="false">Hide shell</button>
               <button class="reset" type="button">Reset view</button>
             </div>
-            <p>Drag sideways to turn. Pinch, or hold Ctrl and scroll, to zoom.</p>
+            <p>Drag to turn, scroll or pinch to zoom, right-drag or two fingers to move.</p>
           </div>
           <p><a href="/voxel-case">Open the case on its own page</a></p>
         </section>
