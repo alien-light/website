@@ -30,6 +30,7 @@ const scene = {
 const stage = {}; // where everything sits
 const LEAVES = 0.5; // seconds for the alien to go as a page comes, as in index.html
 let alien = null,
+  starting = false,
   gone = 0, // how far along that way: 1 is behind an open page, where nothing is drawn
   finest = 2, // canvas pixels to a CSS pixel, at most
   density = 1,
@@ -154,7 +155,7 @@ hero.classList.toggle("held", fixedSecond !== null);
 setMoving(!reduced.matches && fixedSecond === null);
 pause.addEventListener("click", () => {
   setMoving(!moving);
-  if (moving && !alien) start(true);
+  if (moving) start(true);
 });
 reduced.addEventListener("change", () => setMoving(!reduced.matches && fixedSecond === null));
 for (const type of ["pointermove", "pointerdown", "keydown", "wheel"])
@@ -175,11 +176,14 @@ document.fonts?.ready.then(resize);
 // The page shows a picture of the alien first, and the live one fades in over it. The picture returns if the graphics card is lost.
 // Where there is no graphics card the picture stays and nothing moves, until someone presses Play.
 const start = async (anyway) => {
+  if (alien || starting) return; // Play can be pressed before the first one is ready
+  starting = true;
   try {
     alien = await createAlien(canvas, wake, anyway);
   } catch (error) {
     console.warn("The alien could not be drawn.", error);
   }
+  starting = false;
   if (!alien) return setMoving(false);
   pace = 16;
   resize();
