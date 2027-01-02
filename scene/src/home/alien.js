@@ -118,7 +118,7 @@ export const createAlien = async (canvas, changed, anyway) => {
   };
 
   const start = () => {
-    textures.length = 0; // a lost graphics card takes them with it
+    textures.length = sheetTile = 0; // a lost graphics card takes them with it
     field = compile(gl, fieldVertex, fieldFragment);
     head = compile(gl, headVertex, headFragment);
     buffers = {
@@ -141,7 +141,7 @@ export const createAlien = async (canvas, changed, anyway) => {
     canvas.height = Math.round(size.height * density);
     gl.viewport(0, 0, canvas.width, canvas.height);
     const tile = Math.ceil(place.cell * density * 1.3);
-    if (ready && tile === sheetTile) return;
+    if (tile === sheetTile) return;
     texture(1, drawSheet((sheetTile = tile)));
   };
 
