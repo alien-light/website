@@ -802,7 +802,7 @@
       }
       /* Without the script, the menu is a plain row of links. It waits a second, so it doesn't flash up before the script. */
       :root:not(.single) {
-        & :is(.hero canvas, .tools, #demo, .rim) {
+        & :is(.hero canvas, .tools, li:has(> #demo), .rim) {
           display: none;
         }
         & #menu {
