@@ -1,5 +1,5 @@
 // The invented script. Each glyph is a body, a limb and a mark on a 10 by 14 cell.
-// The same strokes are used for the field around the head, the menu's letters and the bands between sections.
+// The same strokes are used for the field around the head and the menu's letters.
 const BODY = [
   "M2.2 2.4V11.6",
   "M5 2.2V11.8",
@@ -43,12 +43,3 @@ export const drawSheet = (width) => {
   });
   return canvas;
 };
-
-// The bands of script between sections
-export const fillBands = () =>
-  document.querySelectorAll(".band").forEach((band, row) => {
-    const marks = Array.from({ length: 34 }, (_, i) =>
-      (i * 7 + row) % 9 ? `<path transform="translate(${i * 19}) scale(1.5)" d="${glyphFor(i * 5 + row * 17)}"/>` : "",
-    );
-    band.innerHTML = `<svg viewBox="0 0 646 22">${marks.join("")}</svg>`;
-  });

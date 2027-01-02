@@ -396,19 +396,6 @@
         margin-inline: auto;
         padding: clamp(72px, 11vw, 136px) 24px 0;
       }
-      .tools [hidden] {
-        display: none;
-      }
-      .band {
-        height: 34px;
-        margin-bottom: 26px;
-        overflow: hidden;
-        color: #8f97e0;
-      }
-      .band svg {
-        height: 34px;
-        stroke-width: 1.35;
-      }
       h2 {
         margin-bottom: 20px;
         font-size: clamp(23px, 2.9vw, 34px);
@@ -637,9 +624,15 @@
         }
       }
 
-      /* The single view, once scene.js has started. The alien fills the screen, and a page covers it: the alien goes
-   as the page comes, and its menu and buttons stay above both. So .hero mustn't make a layer of its own. */
+      /* The single view, once scene.js has started. The alien fills the screen, and a page is a box over it. The alien goes as
+   the page comes, and leaves its glyphs. Its menu and buttons stay above both, so .hero mustn't make a layer of its own. */
       .single {
+        & main {
+          --top: max(10vh, 66px * var(--zoom)); /* below the buttons */
+          --side: 10vw;
+          --bottom: 10vh;
+          --strip: calc(54px * var(--zoom)); /* the top of the box, which X has to itself */
+        }
         & .hero {
           position: absolute;
           inset: 0;
@@ -648,22 +641,52 @@
         & .skip {
           display: none;
         }
+        & .field {
+          position: absolute;
+          width: 100%;
+          height: 100%;
+        }
         & #panel {
           position: fixed;
-          inset: calc(66px * var(--zoom)) 0 0; /* below the buttons, so that no words pass under them */
+          inset: var(--top) var(--side) var(--bottom);
+          container-type: size;
           overflow: hidden auto;
           overscroll-behavior: contain;
           scrollbar-width: thin;
           scrollbar-color: #3d437f transparent;
-          outline: none; /* it takes the focus as it opens, and fills the screen */
+          border: solid transparent;
+          border-width: var(--strip) 0 8px; /* words don't scroll into a border */
+          border-radius: 8px min(48px, 9vh);
+          background: rgb(9 10 28 / 0.94) border-box;
+          box-shadow: 0 0 0 1.5px #3d437f;
+          outline: none; /* it takes the focus as it opens */
+        }
+        & .closer {
+          position: fixed;
+          z-index: 1;
+          top: var(--top);
+          right: var(--side);
+          display: grid;
+          place-items: center;
+          width: var(--strip);
+          height: var(--strip);
+          border-radius: 50%;
+          color: var(--ink);
+
+          & svg {
+            width: 41%;
+            stroke-width: 1.6;
+          }
+        }
+        & :is(#panel, .closer) {
           opacity: 0;
           visibility: hidden;
         }
-        & .paged #panel {
+        & .paged :is(#panel, .closer) {
           opacity: 1;
           visibility: visible;
         }
-        & .paged .listing ~ #panel {
+        & .paged .listing ~ :is(#panel, .closer) {
           visibility: hidden; /* the Menu list covers a page until it closes */
         }
         & .paged .hero :is(#still, canvas) {
@@ -684,17 +707,14 @@
               opacity 0.5s,
               scale 0.5s ease-in;
           }
-          & ~ #panel {
+          & ~ :is(#panel, .closer) {
             transition:
               opacity 0.5s,
               visibility 0s 0.5s;
           }
         }
-        & .paged .hero.drawn:not(.paused) ~ #panel {
+        & .paged .hero.drawn:not(.paused) ~ :is(#panel, .closer) {
           transition: opacity 0.5s; /* visible at once, so that it can take the focus */
-        }
-        & .listing .closer {
-          display: none; /* the list has its own, in the same corner */
         }
         & .paged #menu :is(a, button)::after {
           display: none; /* there's no head for a beam to reach */
@@ -702,22 +722,33 @@
         & #panel > section {
           zoom: var(--zoom); /* larger on a very large screen */
           max-width: 720px;
-          padding: 10px 24px 72px;
+          padding: 0 clamp(14px, 4cqw, 24px) 40px;
           scroll-margin-top: 200px; /* so that going to its address leaves the page at its top */
         }
       }
+      @media (max-width: 900px) {
+        .single main {
+          --top: 62px;
+          --side: 10px;
+          --bottom: 10px;
+        }
+      }
 
-      /* The voxel case has the whole screen, with its words over its left side, or above and below it on an upright screen */
+      /* The voxel case fills its box, with its words over its left side, or above and below it in an upright box */
+      .single #panel:has(> #voxel-case:not([hidden])) {
+        border-width: 0;
+      }
       .single #panel > #voxel-case:not([hidden]) {
         --words: calc(390px * var(--zoom)); /* the room they need */
-        position: fixed;
+        position: absolute;
         inset: 0;
+        isolation: isolate;
         zoom: 1;
         display: flex;
         flex-direction: column;
         justify-content: center;
         max-width: none;
-        padding: 0 16px 0 max(clamp(16px, 2.3vw, 34px), 50vw - 42vh - var(--words)); /* close to the case on a wide screen */
+        padding: 0 16px 0 max(clamp(16px, 2.3cqw, 34px), 50cqw - 42cqh - var(--words)); /* close to the case in a wide box */
         background: #0b0e14; /* as in voxel-case.js */
         pointer-events: none; /* a drag between the words turns the case */
 
@@ -730,7 +761,7 @@
         }
         & > .view {
           position: absolute;
-          inset: 0 0 0 max(0px, 2 * (var(--words) + 38vh) - 100vw); /* moves the case over when it would meet them */
+          inset: 0 0 0 max(0px, 2 * (var(--words) + 38cqh) - 100cqw); /* moves the case over when it would meet them */
           z-index: -1;
           height: auto;
           margin: 0;
@@ -741,18 +772,17 @@
           pointer-events: auto;
         }
       }
-      @media (max-height: 560px), (max-aspect-ratio: 1) and (max-height: 700px) {
+      @container (max-height: 540px) or ((max-aspect-ratio: 1.2) and (max-height: 640px)) {
         .single #panel > #voxel-case:not([hidden]) {
           --words: 285px;
 
-          & > .band,
           & > h2 + p,
           & .controls p {
             display: none;
           }
           & > :not(.view) {
             max-width: 262px;
-            margin-top: 8px;
+            margin-top: 5px;
             margin-bottom: 0;
           }
           & > :is(p, h2) {
@@ -770,9 +800,9 @@
           }
         }
       }
-      @media (max-aspect-ratio: 1) {
+      @container (max-aspect-ratio: 1.2) {
         .single #panel > #voxel-case:not([hidden]) {
-          padding-block: calc(72px * var(--zoom)) 16px;
+          padding-block: 16px;
 
           & > :not(.view) {
             max-width: none;
@@ -783,9 +813,6 @@
             flex: 1;
             min-height: 0;
             margin: 10px -16px;
-          }
-          & > .band {
-            display: none;
           }
           & > :is(h2, p) {
             margin: 0 0 6px;
@@ -874,6 +901,7 @@
   <body>
     <a class="skip" href="#panel">Skip to the content</a>
     <main>
+      <canvas class="field" aria-hidden="true"></canvas>
       <section class="hero">
         <img
           id="still"
@@ -922,7 +950,6 @@
 
       <div id="panel">
         <section id="about">
-          <div class="band" aria-hidden="true"></div>
           <h2>It controls your PC’s lights</h2>
           <p>
             Alien Light controls a PC’s lights from what the PC is doing. Today that’s how hard it’s working, from blue
@@ -950,7 +977,6 @@
         </section>
 
         <section id="docs">
-          <div class="band" aria-hidden="true"></div>
           <p class="wip">Work in progress</p>
           <h2>Guides we plan to write</h2>
           <ul>
@@ -963,7 +989,6 @@
         </section>
 
         <section id="voxel-case">
-          <div class="band" aria-hidden="true"></div>
           <h2>A case made of light</h2>
           <p>A see-through case of 3,420 small lights, which show a wave, a ghost PC or an abduction.</p>
           <div class="view">
@@ -993,7 +1018,6 @@
         </section>
 
         <section id="roadmap">
-          <div class="band" aria-hidden="true"></div>
           <h2>What’s done, and what’s coming</h2>
           <ol>
             <li>
@@ -1039,7 +1063,6 @@
         </section>
 
         <section id="source">
-          <div class="band" aria-hidden="true"></div>
           <h2>Alien is beautiful, and open source</h2>
           <p>
             The code is on GitHub, and so is <a href="https://github.com/alien-light/website">this site’s</a>. Both are

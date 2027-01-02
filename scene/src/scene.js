@@ -6,7 +6,6 @@ import { createBlink } from "./home/blink.js";
 import { createCase } from "./home/case.js";
 import { clamp } from "./home/colour.js";
 import { createDemo } from "./home/demo.js";
-import { fillBands } from "./home/glyphs.js";
 import { createMenu } from "./home/menu.js";
 import { ease, motion } from "./home/motion.js";
 import { createPanels } from "./home/panels.js";
@@ -14,6 +13,7 @@ import { createPanels } from "./home/panels.js";
 const hero = document.querySelector(".hero"),
   main = hero.parentElement,
   canvas = hero.querySelector("canvas"),
+  field = main.querySelector(".field"),
   pause = hero.querySelector("#pause"),
   demoButton = hero.querySelector("#demo");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -32,6 +32,7 @@ const LEAVES = 0.5; // seconds for the alien to go as a page comes, as in index.
 let alien = null,
   starting = false,
   gone = 0, // how far along that way: 1 is behind an open page, where nothing is drawn
+  copied = false, // the field is ready behind a page
   finest = 2, // canvas pixels to a CSS pixel, at most
   density = 1,
   moving,
@@ -43,12 +44,11 @@ let alien = null,
 const wake = () => {
   frame ||= requestAnimationFrame(tick);
 };
-fillBands();
 const menu = createMenu(hero, wake),
   blink = createBlink(scene),
   demo = createDemo(demoButton, hero.querySelector("#status"), wake),
   showcase = createCase(document.querySelector("#voxel-case"), hero.querySelector("#status"), () => setMoving(!moving)),
-  panels = createPanels(hero.querySelector(".tools"), (link) => {
+  panels = createPanels(hero, (link) => {
     if (link) demo.stop();
     menu.attend(link);
     showcase.show(link?.hash === "#voxel-case");
@@ -83,6 +83,7 @@ const resize = () => {
   density = densityFor(width, height, finest);
   main.style.setProperty("--zoom", stage.zoom);
   menu.resize(stage);
+  copied = false;
   if (gone < 1) alien?.resize(stage, stage, density);
   wake();
 };
@@ -98,9 +99,16 @@ const tick = (now) => {
     gone = moving ? clamp(gone + Math.sign(goal - gone) * (dt / LEAVES)) : goal;
     motion.awake = true;
   }
-  // Behind a page the alien gives back its canvas, which is most of its memory, and keeps the rest to return at once
-  if (gone === 1 && was < 1) alien?.rest();
-  if (gone < 1 && was === 1) alien?.resize(stage, stage, density);
+  // Behind a page the alien leaves one still picture of its glyphs. It gives back its own canvas, which is most of its
+  // memory, and keeps the rest to return at once.
+  const copying = goal && !copied && alien;
+  if (was === 1 && (copying || gone < 1)) alien?.resize(stage, stage, density);
+  if (copying) copied = alien.copyField(field, { ...scene, heat: 0 });
+  if (gone === 1 && (copying || was < 1)) alien?.rest();
+  if (!gone && copied) {
+    field.width = field.height = 1;
+    copied = false;
+  }
   main.classList.toggle("gone", gone === 1);
   const lively = moving && gone < 1;
   motion.awake ||= lively || demo.running;

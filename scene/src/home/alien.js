@@ -164,9 +164,7 @@ export const createAlien = async (canvas, changed, anyway) => {
       gl.uniform1f(at[name], value);
   };
 
-  // Says whether it drew, so the picture is hidden only behind a drawn scene
-  const draw = (state) => {
-    if (!ready || gl.isContextLost()) return false;
+  const drawField = (state) => {
     gl.disable(gl.DEPTH_TEST);
     use(field, state);
     gl.uniform3fv(
@@ -176,7 +174,21 @@ export const createAlien = async (canvas, changed, anyway) => {
     gl.bindBuffer(gl.ARRAY_BUFFER, buffers.field);
     read(field.attribute("corner"), 2, gl.FLOAT, false, 0, 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
 
+  // Copies the field without the head to a plain canvas, which takes far less memory than this one. Says whether it did.
+  const copyField = (onto, state) => {
+    if (!ready || gl.isContextLost()) return false;
+    drawField(state);
+    [onto.width, onto.height] = [canvas.width, canvas.height];
+    onto.getContext("2d", { alpha: false }).drawImage(canvas, 0, 0);
+    return true;
+  };
+
+  // Says whether it drew, so the picture is hidden only behind a drawn scene
+  const draw = (state) => {
+    if (!ready || gl.isContextLost()) return false;
+    drawField(state);
     gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.STENCIL_TEST);
     gl.clear(gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
@@ -230,5 +242,5 @@ export const createAlien = async (canvas, changed, anyway) => {
     changed();
   });
   start();
-  return { resize, rest, draw };
+  return { resize, rest, copyField, draw };
 };

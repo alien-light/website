@@ -1,6 +1,6 @@
 # alien-light.com
 
-The website of Alien Light. It's two pages. The home page is the chrome alien head covered in glyphs, with the menu floating around it, drawn with WebGL. Choosing an item opens its page over the whole screen, at its own address, such as `/#roadmap`, and X, Escape or Back returns to the alien. Without the script, the same words run down one plain page. The Voxel case page holds a see-through case of 3,420 small lights, drawn with three.js, and `/voxel-case` shows it on its own page. It's built with the help of [Awesome Humans](https://awesome-humans.net) and an [Australian Cattle Dog](https://heelr.dev).
+The website of Alien Light. It's two pages. The home page is the chrome alien head covered in glyphs, with the menu floating around it, drawn with WebGL. Choosing an item opens its page in a box over the glyphs, at its own address, such as `/#roadmap`. X, Escape, Back or a click outside the box returns to the alien. Without the script, the same words run down one plain page. The Voxel case page holds a see-through case of 3,420 small lights, drawn with three.js, and `/voxel-case` shows it on its own page. It's built with the help of [Awesome Humans](https://awesome-humans.net) and an [Australian Cattle Dog](https://heelr.dev).
 
 A push to `main` deploys `public/` to Cloudflare, and a pull request gets a preview at its own URL. Both need two repository secrets, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and are skipped without them.
 
@@ -22,7 +22,7 @@ The home page's scene starts in `scene/src/scene.js`, and its parts are in `scen
 - `case.js` puts the voxel case on its page. It loads `public/voxel-case.js` when the page first opens, and frees the case's graphics memory when it closes.
 - `blink.js` is the blink, `demo.js` is the load that rises and falls, and `glyphs.js` and `colour.js` hold the script and the colours.
 
-While a page is open, the alien is hidden and doesn't draw. Its canvas shrinks to one pixel, which gives back most of its graphics memory, and the rest stays so that the alien returns at once.
+While a page is open, the alien is hidden and nothing draws behind the page. The glyphs around the box are one still copy on a plain canvas, made as the page opens and again after a resize. The alien's own canvas shrinks to one pixel, which gives back most of its graphics memory, and the rest stays so that the alien returns at once.
 
 Its head and reflections are `scene/models/head.bin` and `scene/models/studio.webp`, which `scene/pack.py` makes from `alien.glb` and `studio.hdr`. The voxel case is `scene/src/voxel-case.js`, which both pages mount, and what its lights show is in `scene/src/shows.js`. `scene/src/density.js` caps the pixels that each scene draws. The numbers worth changing are at the top of each file, and the models are in `scene/models/`. Then rebuild `public/scene.js` and `public/voxel-case.js`, and commit them with your change:
 

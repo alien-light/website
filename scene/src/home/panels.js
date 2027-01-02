@@ -2,7 +2,7 @@
 // So Back, Forward and a reload need nothing else, and without this script the same links run down one plain page.
 import { undoable } from "./escape.js";
 
-export const createPanels = (tools, changed) => {
+export const createPanels = (hero, changed) => {
   const frame = document.querySelector("#panel"),
     sections = [...frame.querySelectorAll("section")],
     links = [...document.querySelectorAll('#menu a[href^="#"]')];
@@ -25,7 +25,6 @@ export const createPanels = (tools, changed) => {
     // A page that's closing keeps its words while it fades
     if (open) for (const section of sections) section.hidden = section !== open;
     frame.inert = !open;
-    closer.hidden = !open;
     undoable(close, !!open);
     changed(linkTo(open));
     if (open) {
@@ -55,12 +54,21 @@ export const createPanels = (tools, changed) => {
   closer.setAttribute("aria-label", "Close page");
   closer.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   closer.addEventListener("click", close);
-  closer.hidden = true;
-  tools.append(closer); // in the corner
+  frame.before(closer); // outside the page's box, which scrolls, and drawn in its corner
   for (const section of sections) section.hidden = true; // or the browser may fetch the pictures in them
   frame.tabIndex = 0; // so that the keyboard can scroll it
   frame.inert = true;
   frame.setAttribute("role", "region");
+
+  // A click on the background closes the page. A drag that starts or ends in the box doesn't.
+  let outside = false;
+  const isOutside = ({ target, clientX, clientY }) =>
+    !!open &&
+    [target, document.elementFromPoint(clientX, clientY)].every(
+      (el) => hero.contains(el) && !el.closest("a, button, .listing"),
+    );
+  addEventListener("pointerdown", (e) => (outside = isOutside(e)));
+  addEventListener("click", (e) => outside && isOutside(e) && close());
 
   addEventListener("hashchange", show);
   // Choosing the open item again goes back into its page. Following the link would take the focus off it.

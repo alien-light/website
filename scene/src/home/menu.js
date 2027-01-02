@@ -274,6 +274,7 @@ export const createMenu = (hero, wake) => {
   hero.addEventListener("pointerdown", (e) => {
     rest = 0;
     swiped = false;
+    if (paged && !open) return; // a press beside a page is for the page
     const control = e.target.closest("a, button");
     if (e.pointerType === "touch") {
       pointer = locate(e);
