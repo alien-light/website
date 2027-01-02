@@ -14,6 +14,7 @@ This repository is alien-light.com, which is two pages for now: the home page an
 ## Pull requests
 
 - **Never push to `main`.** Work on a branch in its own worktree, and open a pull request.
+- **Branch:** name it after its commit's Conventional Commits type, then a slash and a short kebab-case slug, such as `feat/slower-scene`. A worktree that `heelr run start --worktree` makes keeps the run's name, which can't hold a slash. Settle the name before you open the pull request, because renaming the branch of an open one closes it.
 - **Title:** follow [Conventional Commits](https://www.conventionalcommits.org), in lowercase, such as `feat: slow the scene down`.
 - **Description:** use two sections, `## What changed` and `## Why`. End the first with the checks you ran and what came of them. Keep it under about 200 words, without tables, checkboxes, or inline links, because it becomes the commit message. End with a `Closes: #<number>` or `Refs: #<number>` line for each related issue.
 - **Attribution:** leave agent attribution out of commits, titles, and descriptions. End each comment an agent posts with a line that names the harness and model.
