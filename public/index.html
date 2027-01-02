@@ -132,6 +132,12 @@
         height: var(--tall);
         overflow: hidden;
       }
+      /* The glyphs behind an open page. It's empty until then, and takes no room in the plain page. */
+      .field {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+      }
       /* A picture of the alien until the live one is drawn, in the same place: place() in scene.js does the same sums */
       #still {
         position: absolute;
@@ -640,11 +646,6 @@
         }
         & .skip {
           display: none;
-        }
-        & .field {
-          position: absolute;
-          width: 100%;
-          height: 100%;
         }
         & #panel {
           position: fixed;
